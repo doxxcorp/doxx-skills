@@ -155,12 +155,15 @@ For work that needs many reads, run one short program that makes the calls, join
 
 - **Plan gate.** A cloud server is an add-on, sold on every plan, Free included: no Pro plan is needed. The entitlements feature `vps` is true on an active (or past-due) account that holds at least one cloud server slot from the VPS add-on, or has an admin grant. The plan alone is not enough: the add-on must be bought too, in the portal. `vps_create` answers `feature_required` (feature `vps`) otherwise.
 - **Capacity.** The entitlements `limits` carry `vps` (servers), `vps_ram_gib`, `vps_vcpu` and `vps_disk_10gb`, each `used`/`max`. The last three count what each server uses **above the base shape**, so the base shape needs only a free server slot. `vps_bw_gb` is the account's outbound transfer this month against the included amount.
-- **Roles.** `vps_catalog`, `vps_list`, `vps_get` and `vps_rdns` with `sub_action=get` work with any token role. Every other call needs **net-admin** (`insufficient_role` otherwise).
+- **Roles.** `vps_catalog`, `vps_regions`, `vps_quote`, `vps_list`, `vps_get` and `vps_rdns` with `sub_action=get` work with any token role. Every other call needs **net-admin** (`insufficient_role` otherwise).
+- **Buying.** The API can also charge the card for missing capacity (`vps_create` with `buy=1`, and `vps_buy_capacity`). Never call either one, even when the user asks you to: buying capacity is the user's decision, made in the portal. You may read the price with `vps_quote`, which charges nothing.
 
 ## Endpoints
 
-- `vps_catalog`: what a server can be. Returns `regions[]` (`id` such as `mia1`, `name`, `available`), `images[]` (`id`, `name`, `arch`, `sha256`, `default`) and `pricing`: `base` (vCPUs, memory, disk, `monthly_usd`, what it includes), `increments` (monthly price per extra GiB of memory, per extra vCPU, per extra 10 GB of disk), `caps` (largest shape per server, disk step), `presets[]` (objects `{id, label, vcpus, memory_gib, disk_gb, monthly_usd, annual_usd}`, with `id` `s`, `m` or `l`), `annual_multiplier`, `currency`, `requires_pro` (false: any plan), `firewall_rules_per_server` (the firewall rule cap per server, by plan id). Read it live every time: never quote shapes or prices from memory.
-- `vps_create` (net-admin): create a server. Params: `name` (required), `ssh_keys` (required), and optional `size` (`s`, `m` or `l`), `vcpus`, `memory_gib`, `disk_gb`, `site` (a region `id`, default `mia1`; `region` is accepted too), `image` (an image `id`, default Debian 13), `domain` (one of the account's domains from `list_domains`). Returns `vps_id`, `name`, `state` (`pending`), `region`, `host`, `public_ipv4`, `public_ipv6`, `public_ipv6_prefix`, `shape`, `monthly_usd`, `image`, `mesh_mode` (`mine`), `domain`, `fqdn`, `message`, and the server's `tunnel_token` (a credential: never print it).
+- `vps_catalog`: what a server can be. Returns `regions[]` (`id`, `name`, `country` (ISO-2), `country_name`, `continent`, `available`, `reason`: `full` or `maintenance` when not available; this list can be up to five minutes old), `images[]` (`id`, `name`, `arch`, `sha256`, `default`) and `pricing`: `base` (vCPUs, memory, disk, `monthly_usd`, what it includes), `increments` (monthly price per extra GiB of memory, per extra vCPU, per extra 10 GB of disk), `caps` (largest shape per server, disk step), `presets[]` (objects `{id, label, vcpus, memory_gib, disk_gb, monthly_usd, annual_usd}`, with `id` `s`, `m` or `l`), `annual_multiplier`, `currency`, `requires_pro` (false: any plan), `firewall_rules_per_server` (the firewall rule cap per server, by plan id). Read it live every time: never quote shapes or prices from memory.
+- `vps_regions`: the same `regions[]` as `vps_catalog`, asked fresh. Pass the shape (`size`, or `vcpus` / `memory_gib` / `disk_gb`) and `available` answers for that shape; without one it answers for the smallest server. 503 `vps_locations_unavailable` when the list cannot be loaded.
+- `vps_quote`: what one more server of a shape costs this account today. Read-only: nothing is charged. Params: the shape, as for `vps_regions` (default: the base shape). Returns `shortfall` (`vps`, `vpsram`, `vpsvcpu`, `vpsdisk`: the add-on units the plan lacks; all zero means the plan has room), `due_today_cents` (what a purchase would charge now), `recurring_cents` (what the plan would go up by per `cycle`), `cycle` (`monthly` or `annual`), `renews_at`, `ends_trial`, `plan_charge_cents`, `payment` (`ready`, `no_subscription`, `no_card`, `past_due`, `paused`), `shape`, `monthly_usd`, and a `quote_id` that only the buying calls use. 409 `vps_limit` (an admin grant's server count is used up), 409 `plan_inactive`, 409 `not_purchasable`.
+- `vps_create` (net-admin): create a server. Params: `name` (required), `site` (required: a region `id` from `vps_regions` or `vps_catalog`; `region` is accepted too; there is no default), `ssh_keys` (required), and optional `size` (`s`, `m` or `l`), `vcpus`, `memory_gib`, `disk_gb`, `image` (an image `id`, default Debian 13), `domain` (one of the account's domains from `list_domains`). Never pass `buy`, `quote_id` or `idempotency_key` (see "Buying"). Returns `vps_id`, `name`, `state` (`pending`), `region`, `region_name`, `country`, `host`, `public_ipv4`, `public_ipv6`, `public_ipv6_prefix`, `shape`, `monthly_usd`, `image`, `mesh_mode` (`mine`), `domain`, `fqdn`, `message`, and the server's `tunnel_token` (a credential: never print it).
 - `vps_list`: the account's servers. Returns `count`, `servers[]` and `bandwidth_pool`. Each server has `vps_id`, `name`, `state`, `detail` (what is happening now), `progress`, `region`, `region_name`, `public_ipv4`, `public_ipv6`, `public_ipv6_prefix`, `size`, `vcpus`, `memory_mb`, `disk_gb`, `image`, `monthly_usd`, `fqdn`, `rdns_v4`, `rdns_v6`, `firewall_enabled`, `firewall_applied_at`, `firewall_rules_used`, `firewall_rules_max` (rules added to this server and its cap; `-1` is no cap), `mesh_mode`, `password_applied`, `keys_applied`, `bw_month_gb`, `throttled`, `ssh_command`, `created_at`, `started_at`, and its `tunnel_token`. Never print it raw: select fields with `jq`.
 - `vps_get`: one server, as `vps_get=1&vps_id=<id>`. Returns `vps` (the same fields as one `vps_list` entry, `tunnel_token` included, plus `bandwidth_pool` nested inside it: read `.vps.bandwidth_pool`; `vps_list` has it at the top level). Poll it after `vps_create` until `state` is `running`, and after `vps_keys` or `vps_root_password` until `keys_applied` or `password_applied` turns true.
 - `vps_power` (net-admin): `action` = `start`, `stop` or `restart`, plus `vps_id`. `stop` is a clean shutdown; the host forces it if the system does not stop in time. Returns the new `state` (`starting`, `stopping` or `restarting`), which settles on the next host report.
@@ -202,17 +205,24 @@ A `vps_id` is not a secret: you may show it.
 3. **Collect the request.**
    - `name`: a DNS label, 1 to 63 characters, lowercase letters, digits and hyphens, not starting or ending with a hyphen, unique among the user's servers. It is also the machine's host name.
    - Shape: `size=s|m|l`, or `vcpus`, `memory_gib`, `disk_gb` (disk in steps from the catalog). A preset plus one explicit value overrides only that value.
-   - Region: a `site` that is `available` in the catalog.
+   - Region: a `site` is required and there is no default, so always let the user pick one. Before you confirm, ask `vps_regions` with the chosen shape (for example `vps_regions=1&size=s`) and offer only regions with `available` true; for the others, say the `reason` (`full` or `maintenance`).
    - `ssh_keys`: one or more OpenSSH **public** key lines (a JSON array or one key per line). Login is key-only, so at least one key is required. If the user has a key on this machine, offer one of `~/.ssh/*.pub` and show its fingerprint (`ssh-keygen -lf ~/.ssh/id_ed25519.pub`). Only ever send a `.pub` file: never read or send a private key.
    - Optional `domain` (from `list_domains`) to name the server `<name>.<domain>` at once.
-4. **Confirm before you create.** Repeat the name, region, shape (vCPUs, memory, disk), image and the monthly cost from the catalog, and say that it uses a server slot and any extra memory, vCPUs and disk from the user's VPS add-on. Create only after a clear yes.
-5. **Create** (with `NAME`, the size or shape, the site and the key file replaced). The `jq` step drops `tunnel_token`:
+4. **Check that the plan has room** with `vps_quote` for the same shape (it charges nothing):
 
    ```
-   printf %s "${DOXX_TOKEN:-$(grep -m1 -s . ~/.config/doxx/token || printf %s "${DOXXNET_TOKEN:-$(grep -m1 -s . ~/.config/doxxnet/token)}")}" | curl -s -X POST https://config.doxx.net/v1/ -d "vps_create=1&name=NAME&size=s&site=mia1" --data-urlencode "ssh_keys@$HOME/.ssh/id_ed25519.pub" --data-urlencode "token@-" | jq 'del(.tunnel_token)'
+   printf %s "${DOXX_TOKEN:-$(grep -m1 -s . ~/.config/doxx/token || printf %s "${DOXXNET_TOKEN:-$(grep -m1 -s . ~/.config/doxxnet/token)}")}" | curl -s -X POST https://config.doxx.net/v1/ -d "vps_quote=1&size=s" --data-urlencode "token@-" | jq 'if .status == "success" then {shortfall, due_today_cents, recurring_cents, cycle, ends_trial, payment, monthly_usd} else . end'
    ```
 
-6. **Wait for it.** A new server takes about a minute.
+   If every `shortfall` value is 0, go on. If not, the add-on lacks what this server needs: say which units are short, and what adding them would cost (`due_today_cents` now and `recurring_cents` per `cycle`, both in cents: show them as dollars). Send the user to the plan page to add the capacity, or offer a smaller shape that fits, and stop until they have done so. Do not create the server and do not buy anything (see "Buying").
+5. **Confirm before you create.** Repeat the name, region, shape (vCPUs, memory, disk), image and the monthly cost from the catalog, and say that it uses a server slot and any extra memory, vCPUs and disk from the user's VPS add-on. Create only after a clear yes.
+6. **Create** (with `NAME`, the size or shape, `SITE` and the key file replaced). The `jq` step drops `tunnel_token`:
+
+   ```
+   printf %s "${DOXX_TOKEN:-$(grep -m1 -s . ~/.config/doxx/token || printf %s "${DOXXNET_TOKEN:-$(grep -m1 -s . ~/.config/doxxnet/token)}")}" | curl -s -X POST https://config.doxx.net/v1/ -d "vps_create=1&name=NAME&size=s&site=SITE" --data-urlencode "ssh_keys@$HOME/.ssh/id_ed25519.pub" --data-urlencode "token@-" | jq 'del(.tunnel_token)'
+   ```
+
+7. **Wait for it.** A new server takes about a minute.
 
    **Fast path:** `bash <skill dir>/scripts/vps-wait.sh NAME` finds the server by name (or `vps_id`), polls `vps_get` every 10 seconds and prints each state change. It ends when the state is `running` or `stopped` (exit 0), `error` or `suspended` (exit 1, with the detail), or after 100 seconds (exit 3, last state printed). On exit 3, run it again while the state still moves, and stop after about five minutes in total: then report the last state to the user. It never prints the `tunnel_token`. Use it after `vps_power` too.
 
@@ -226,7 +236,7 @@ A `vps_id` is not a secret: you may show it.
    ```
 
    States: `pending`, `provisioning`, `starting`, `booting`, `running`, `stopping`, `stopped`, `restarting`, `suspended`, `destroying`, `error`.
-7. **Report:** the name, region, public IPv4 and IPv6, `fqdn` if set, the monthly cost, and how to connect (below). Show the API's `message` as given.
+8. **Report:** the name, region, public IPv4 and IPv6, `fqdn` if set, the monthly cost, and how to connect (below). Show the API's `message` as given.
 
 ## Connect and open ports
 
@@ -312,7 +322,10 @@ printf '%s\n%s' "$l" "$s" | jq -s '(.[0].servers // [] | map({key: .vps_id, valu
 - 400: a bad name, shape (outside the caps, or disk not in steps), image, or SSH key. The `message` names the field.
 - 403 "Domain not found or not yours": pick a domain from `list_domains`.
 - 409 "You already have a server with that name": choose another name.
-- 409 "No capacity in <region> right now": offer another `available` region or a smaller shape.
+- 400 `vps_location_required` (no `site`) or `vps_location_unknown` (an id `vps_regions` does not list): ask `vps_regions` and let the user pick a region.
+- 409 `vps_no_capacity`: the region is full. Offer another `available` region or a smaller shape.
+- 409 `vps_host_busy` with `retry_after_seconds`: every host in the region is still building other servers. Wait that long and send the same request once more.
+- 402 `card_required` or 409 `vps_paid_not_built`: these belong to the buying calls, which you never make. If one appears, show `message` and send the user to the portal.
 - 503 "VPS hosts are not reachable right now" or "Address allocation failed": try once more after a short wait, then report it.
 - 409 on `vps_power`: the server is `pending`, `provisioning`, `destroying` or `suspended`. Wait and check `vps_get`.
 - 409 "Already being deleted" on `vps_delete`; 400 "confirm must be the server's name": the name did not match.
@@ -320,7 +333,8 @@ printf '%s\n%s' "$l" "$s" | jq -s '(.[0].servers // [] | map({key: .vps_id, valu
 
 ## Guidelines
 
-- Check the entitlements before planning a server, and read prices only from `vps_catalog` (or the `monthly_usd` the API returns).
+- Check the entitlements before planning a server, and read prices only from `vps_catalog`, `vps_quote` (or the `monthly_usd` the API returns).
+- Never call `vps_buy_capacity` or `vps_create` with `buy=1`: adding capacity is the user's decision, in the portal.
 - Refer to servers by name. Never print a `tunnel_token`, a root password or a raw `vps_list`, `vps_get` or `vps_create` answer.
 - One write at a time; check `status` before the next call.
 - A cloud server also shows in the device list (`device_type: "vps"`), but device endpoints cannot rename or delete it: only `vps_delete` removes it.

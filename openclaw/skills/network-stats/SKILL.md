@@ -1,7 +1,7 @@
 ---
 name: network-stats
 description: "View doxx.net network stats: bandwidth usage, security alerts, threat categories, peak throughput"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

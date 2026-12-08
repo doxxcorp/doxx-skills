@@ -1,7 +1,7 @@
 ---
 name: manage-account
 description: "Manage doxx.net account: recovery email and phone, notification preferences, and account deletion; recovery codes through the portal"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

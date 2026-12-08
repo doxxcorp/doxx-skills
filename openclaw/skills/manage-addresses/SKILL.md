@@ -1,7 +1,7 @@
 ---
 name: manage-addresses
 description: "Manage doxx.net IP addresses and saved profiles: assign, release, rotate IPs, lease dedicated IPv4, create and manage connection profiles"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

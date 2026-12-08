@@ -1,7 +1,7 @@
 ---
 name: manage-agents
 description: "Manage doxx.net agents: create, update and delete AI-agent chat principals (including webhook agents) for the doxxGateway, inspect device binding, clean up legacy bots"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

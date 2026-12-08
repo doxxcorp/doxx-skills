@@ -1,7 +1,7 @@
 ---
 name: manage-dns-blocking
 description: "Manage doxx.net DNS blocking: blocklists, whitelist/blacklist domains, pause blocking, custom rules, blocklist stats, Secure DNS, cross-tunnel DNS views"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

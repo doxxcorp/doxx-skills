@@ -1,7 +1,7 @@
 ---
 name: manage-domains
 description: "Manage doxx.net domains: register, DNS records, TLS certificates, import external domains"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

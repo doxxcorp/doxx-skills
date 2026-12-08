@@ -1,7 +1,7 @@
 ---
 name: manage-devices
 description: "Manage doxx.net devices: list, rename, change icons, check device status, log this machine out, and delete devices"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

@@ -1,7 +1,7 @@
 ---
 name: network-status
 description: "Check doxx.net network status: bandwidth, connections, security alerts, tunnel and device status, this machine's public address"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

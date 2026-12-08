@@ -1,7 +1,7 @@
 ---
 name: manage-tunnels
 description: "Manage doxx.net tunnels: create, update, move, delete devices and get WireGuard configs"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false
 metadata:

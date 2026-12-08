@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+Sync against the live Config API manifest of 2026-12-08 (the daily api-drift check has failed since 2026-11-27).
+
+- `api/reference.md`: new `vps_regions`, `vps_quote`, `vps_buy_capacity` and `entity_catalog` entries. `vps_create` now documents `site` as required (there is no default location any more: 400 `vps_location_required`), the new location and capacity errors (`vps_location_unknown`, `vps_no_capacity`, `vps_host_busy`) and the `buy=1` purchase path; `vps_catalog` regions carry `country`, `country_name`, `continent` and `reason`.
+- `manage-vps`: the region is always picked by the user from `vps_regions` (the example no longer sends `site=mia1`), and `vps_quote` checks the plan's room before the create is confirmed. The skill never calls `vps_buy_capacity` or `vps_create` with `buy=1`: adding capacity stays the user's decision, in the portal.
+
 ## 1.2.0
 
 Renovation against the current Config API (live manifest 1.1.0 as of 2026-11-24) and Stats API.

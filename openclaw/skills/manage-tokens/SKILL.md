@@ -1,7 +1,7 @@
 ---
 name: manage-tokens
 description: "Manage doxx.net auth tokens: create, revoke, update roles, device tokens bound to a tunnel or agent, geo/IP fences, and tunnel scoping"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: true
 metadata:

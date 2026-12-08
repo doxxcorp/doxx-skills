@@ -1,7 +1,7 @@
 ---
 name: doxxnet
 description: "Manage your doxx.net private network: tunnels, devices, firewall, domains, DNS blocking, IP addresses, profiles, cloud servers, agents, tokens, account, bandwidth stats, and security alerts"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: true
 metadata:

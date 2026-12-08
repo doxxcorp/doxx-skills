@@ -1,7 +1,7 @@
 ---
 name: network-wizard
 description: "Set up a doxx.net private network: tunnels, mesh networking, domains, DNS blocking, and client installation"
-version: 1.2.0
+version: 1.2.1
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: true
 metadata:
