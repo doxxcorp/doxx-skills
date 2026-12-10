@@ -60,6 +60,7 @@ OpenClaw gating: every skill declares `requires.env: [DOXX_TOKEN]` and `primaryE
 | **manage-agents** | AI-agent chat principals for the doxxGateway, webhook agents, legacy bot cleanup |
 | **manage-domains** | Register and import domains, DNS records, TLS certificates |
 | **manage-firewall** | Open ports, port forwards, link tunnels for mesh networking |
+| **manage-mail** | Mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, pausing, blocked tags, replies, stats |
 | **manage-dns-blocking** | Blocklists, allow and block rules, pause blocking, Secure DNS, blocklist stats |
 | **manage-vps** | Cloud servers (VPS): catalog and live prices, create, power, mesh access, DNS, root password, SSH keys, delete |
 | **network-status** | Live status: tunnels, devices, bandwidth, security alerts, this machine's public address |

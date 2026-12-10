@@ -51,7 +51,7 @@ printf %s "${DOXX_TOKEN:-$(grep -m1 -s . ~/.config/doxx/token || printf %s "${DO
 
 **No token, or the check fails:** ask the user to:
 
-1. Create a token in the portal at https://app.doxx.net: Account > Auth Tokens, role **Network Admin**, expiry 7 to 30 days. Admin is needed only to manage tokens or billing.
+1. Create a token in the portal at https://app.doxx.net: Account > Auth Tokens, role **Network Admin** (for an agent that only handles the user's dxmail: `mail-manager`, which can do nothing else, and which a Network Admin token cannot replace), expiry 7 to 30 days. Admin is needed only to manage tokens or billing.
 2. Save it on this machine themselves, in their own terminal, with mode 0600. For example (the paste is not shown on screen):
    `mkdir -p ~/.config/doxx && (umask 077 && read -rs t && printf %s "$t" > ~/.config/doxx/token)`
    Or `read -rs DOXX_TOKEN && export DOXX_TOKEN` before starting the session (the paste is not shown and stays out of the shell history).

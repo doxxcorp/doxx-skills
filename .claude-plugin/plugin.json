@@ -1,6 +1,6 @@
 {
   "name": "doxxnet",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "AI skills for setting up and managing doxx.net private networks",
   "author": {
     "name": "doxx.net"
@@ -18,6 +18,7 @@
     "./claude/skills/manage-dns-blocking/",
     "./claude/skills/manage-domains/",
     "./claude/skills/manage-firewall/",
+    "./claude/skills/manage-mail/",
     "./claude/skills/manage-tokens/",
     "./claude/skills/manage-tunnels/",
     "./claude/skills/manage-vps/",
