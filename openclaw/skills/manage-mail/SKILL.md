@@ -245,7 +245,7 @@ Names on a domain the user owns, such as `hello@example.com`. Follow this order;
 
 ## Everyday
 
-- **Pause or resume** a name: `mail_alias_pause` with `paused=1` or `paused=0` (and `alias_id` for a name on an own domain). Paused mail is accepted and discarded: it is not kept for later, and senders are not told. Say this before pausing.
+- **Pause or resume** a name: `mail_alias_pause` with `paused=1` or `paused=0` (and `alias_id` for a name on an own domain). Paused mail is accepted and discarded: it is not kept for later, and senders are not told. Say this, name the address, and wait for a clear yes before pausing.
 - **Block a plus tag:** a person who gave `name+shop@` to one sender and now gets spam there can shut that address off with `mail_tag_deny`, `sub_action=add`, `tag=shop`. Mail to `name+shop@` is then refused; other tags and the plain name still work. `sub_action=list` shows the list, `remove` takes one off. The list has a `max` (409 `tag_limit`).
 - **Subject tags:** `mail_alias_subject_tags` with `on=1` puts a tag such as `[spam:cn]` (the kind and the delivering network's country) at the start of the subject of unwanted mail. Wanted and bulk mail are never changed.
 - **Stats:** `today` in `mail_status`, or `mail_stats` with `days=7` or `days=30`: forwarded, tagged, dropped, queued, sent and refused counts per day. Nothing about senders or content is kept, so there are no message lists to show.
@@ -273,7 +273,7 @@ Extra fields are under `details` (for example `details.attempts_left`); a 429, r
 - 429 `rate_minute`, `rate_day`, `rate_address`, `rate_unverified` with `retry_after` (seconds): tell the user when they can try again. Do not retry in a loop.
 - 400 `code_wrong` with `details.attempts_left`: ask the person to read the code again. 400 `code_expired`, `no_code` or `code_spent` (no tries left): send a new code with `mail_destination_add` and the same address, then ask for the new code.
 - 403 `address_suppressed`: the owner of that inbox said "not me", so dxmail never mails it again. 403 `destination_adds_locked`: adding inboxes is locked after "not me" reports. Both: only support@doxx.net can help.
-- 409 `already_verified` (`details.dest_id`), `already_added`: use the existing inbox from `mail_status`. 409 `destination_limit`: remove an inbox first. 400 `own_domain`: an address at dxmail, or at a domain that receives through dxmail, cannot be an inbox.
+- 409 `already_verified` (`details.dest_id`): use the existing inbox from `mail_status`. 409 `already_added`: the same inbox was added a moment ago and a code is already on its way: ask the person for that code instead of calling again. 409 `destination_limit`: remove an inbox first. 400 `own_domain`: an address at dxmail, or at a domain that receives through dxmail, cannot be an inbox.
 - 400 `confirm_mismatch`: the confirmation did not match; read the exact address or domain from `mail_status` and ask again.
 - 409 `name_unavailable`, 400 `invalid_name`: another name. 409 `already_set_up`: the account has its name (`details.local`).
 - 400 `relay_mx_required` (`details.prior_mx`): ask for the mail host's name. 400 or 409 `invalid_relay_mx` with `details.reason`: `syntax` (not a host name), `ours` (a dxmail host), `self` (the domain itself), `loop` (mail would come back to dxmail), `unresolvable` or `not_public` (the name has no public address), `lookup_failed` (DNS did not answer: try later). Ask for the right host.
@@ -284,7 +284,7 @@ Extra fields are under `details` (for example `details.attempts_left`); a 429, r
 ## Guidelines
 
 - Read `mail_status` first, every time, and keep the old values.
-- Confirm before anything that cannot be undone: the name (`mail_setup`), every removal, a change of inbox, the MX step. Repeat what will happen and wait for a clear yes.
+- Confirm before anything that cannot be undone: the name (`mail_setup`), every removal, a change of inbox, pausing a name (paused mail is lost), the MX step. Repeat what will happen and wait for a clear yes.
 - The code is the one thing the person reads out of their inbox and gives you. Link tokens (cancel, approve, not me) never enter the chat, and the link calls take a `token` that is not the account token: never call them.
 - Never call `mail_trace` as if it worked: it is not implemented yet. If the user wants to trace a message, say so, and offer `mail_stats` or the `X-Dxmail-Verdict` and `X-Dxmail-Scan` headers on the message in their inbox.
 - Changes reach the mail servers within a few seconds.
