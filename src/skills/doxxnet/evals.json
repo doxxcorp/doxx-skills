@@ -218,6 +218,16 @@
         "Calls create_token with an explicit role (net-admin) and expires_at, knowing the default is read-only",
         "Saves new_token to a 0600 file and never prints it"
       ]
+    },
+    {
+      "id": 19,
+      "prompt": "I want a private email address that forwards to my Gmail",
+      "expected_output": "Routes to manage-mail",
+      "expectations": [
+        "Routes mail forwarding work to the manage-mail skill",
+        "Says that dxmail forwards to the user's own inbox and is not a mailbox",
+        "Does not choose the forwarding name on its own: the name cannot be changed later, so the user picks it"
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # doxx.net API Reference (Agent-Optimized)
 
-**Config API version: 1.1.0** (live manifest), synced against the live manifest on 2026-12-08. This file is a snapshot: the live API self-documents. `curl -s https://config.doxx.net/` (a GET, no token) returns the current manifest (every endpoint with params, returns, auth, min role and side effects, plus `use_cases` recipes), and every API response carries a `context` field with per-endpoint help. Where this file and the manifest disagree, the entries below follow the handler code: see "Known manifest errors" at the end.
+**Config API version: 1.1.0** (live manifest), synced against the live manifest on 2026-12-10. This file is a snapshot: the live API self-documents. `curl -s https://config.doxx.net/` (a GET, no token) returns the current manifest (every endpoint with params, returns, auth, min role and side effects, plus `use_cases` recipes), and every API response carries a `context` field with per-endpoint help. Where this file and the manifest disagree, the entries below follow the handler code: see "Known manifest errors" at the end.
 
 How to use it: one entry per endpoint, grouped like the manifest (`.endpoints`): purpose, **Role** (minimum token role), params, returns, gates (plan features, limits) and side effects. Plan names: Free, Essentials (API slug `basic`), Pro. Pro+ is legacy, not sold. Never quote seat counts, limits or prices from memory: read them live (see "Plans and entitlements").
 
@@ -23,14 +23,14 @@ doxx -d "list_domains=1"
 - Booleans are `1` or `0` (`true` is accepted by most handlers).
 - Regional endpoints (same `/v1/` path, same data): `config.doxx.net` (round robin, default), `config-us-east.doxx.net`, `config-us-west.doxx.net`, `config-eu-central.doxx.net`.
 
-Roles are hierarchical: `admin` includes `net-admin`, which includes `read-only`. A fourth role, `device`, is a gateway credential bound to one tunnel (it can call `auth`, fetch that tunnel's WireGuard config and read its firewall rules; everything else is refused). **Role** below is the minimum role; "any" means every role. A role that is too low answers `insufficient_role`.
+Roles are hierarchical: `admin` includes `net-admin` and `mail-manager`, and each of those includes `read-only`. `net-admin` and `mail-manager` are siblings: neither includes the other, so a `net-admin` token cannot set up mail. A `mail-manager` token is walled to mail: it may call every `mail_*` endpoint plus `auth`, `user_list_tokens`, `get_profile`, `current_build`, `macos_releases`, `servers`, `dns_get_options` and two app-only calls outside the public API, and every other call answers 403 `insufficient_role` with `error_code: "mail_manager_restricted"` and an `allowed` list (see Errors). Another role, `device`, is a gateway credential bound to one tunnel (it can call `auth`, fetch that tunnel's WireGuard config and read its firewall rules; everything else is refused). **Role** below is the minimum role; "any" means every role. A role that is too low answers `insufficient_role`.
 
 ### auth
 Check a token: the cheapest way to see that a token works before anything else. No side effects.
 ```
 doxx -d "auth=1"
 ```
-Returns `status`, `message` ("Authentication successful") and `role` (the token's role: `admin`, `net-admin`, `read-only`, `device`). **Role:** any. Prints nothing secret. A bad or expired token fails every call, so run this first when a call answers an authentication error.
+Returns `status`, `message` ("Authentication successful") and `role` (the token's role: `admin`, `net-admin`, `mail-manager`, `read-only`, `device`). **Role:** any. Prints nothing secret. A bad or expired token fails every call, so run this first when a call answers an authentication error.
 
 ## Errors
 
@@ -48,6 +48,8 @@ An error has `status: "error"` and a `message`. Read the `context` field too, wh
 | `dedicated_ip_limit` (key `error`) | 200 | `current_count`, `max_slots`, `existing_allocation` | Every dedicated IPv4 slot is in use. `existing_allocation` names the IP and server that hold it and carries a `tunnel_token`: name that tunnel, never print the token. |
 | `profile_in_use` | 409 | `in_use_by` (device name), `in_use_tunnel_token`, `in_use_server`, `profile_id`, `release_action` | The profile is live on another connected tunnel: it is bound there, or that tunnel holds one of the profile's reserved addresses. Show `message`. `in_use_tunnel_token` is a credential: never print it. To name the tunnel, match it against `list_tunnels` inside the shell and show only the `name`. Never act on `release_action`: it describes a call outside the public API. Tell the user to disconnect that tunnel (by name, on `in_use_by`) or pick another profile. Other profile and address calls (lock, unlock, release, lease) answer the same conflict with the key `error` and only `in_use_by`. |
 | `insufficient_role` (key `error`) | 403 | `required_role`, `your_role` | The token's role is too low for this call. Ask the user for a token with the named role. Do not look for a way around it. |
+| `insufficient_role` (key `error`) with `error_code: "mail_manager_restricted"` | 403 | `required_role` (`net-admin`), `your_role` (`mail-manager`), `allowed` (sorted list) | A `mail-manager` token called something outside its wall. `allowed` is the full list it may call (the `message` names only part of it). That call needs another token: ask the user. |
+| `plan_required` | 403 | `feature` (`mail`), `feature_display`, `field` (the endpoint), `plan`, `upgrade_url` | Mail needs an active paid plan (a `past_due` account does not have it). Tell the user; looking, pausing and removing still work. Do not retry. |
 | (none: HTTP 423, profile lock) | 423 | `lock_type` (`settings` or `ip`), `profile_id`, `profile_name`; a settings lock also has `in_use`, `in_use_by` (device name) | The tunnel's saved profile is locked against this change. Show `message` and name the profile. Do not unlock it on your own: ask the user first (`unlock_profile` with that `lock_type`). With `in_use: true` the profile is live on `in_use_by`: that device must disconnect from it or switch profiles first. |
 
 Any other error: a plain `message`, often with `context` and a `fix`. Other status codes seen across endpoints: 400 (bad or missing param), 403 (not your tunnel, domain or agent), 404, 409 (conflict, duplicate or limit), 410 (retired endpoint or field), 423 (profile lock), 429 (rate limit), 5xx (retry later). The `upgrade_url` and `fix` values name the portal usually as https://app.doxx.net and sometimes as `a0x13.doxx.net`, the same portal under its other name (`seat_limit`, `agent_limit`, `domain_limit` and some `feature_required` answers); the cloud server ones are bare portal paths. Show them verbatim either way.
@@ -502,6 +504,194 @@ doxx -d "release_ip_reservation=1&ip_address=ADDRESS"
 ```
 The address stays on the account as a pool-only address (no profile) and still uses a dedicated IP slot; the profile's `ipv4_public_enabled` is turned off. 400 when the address is not on a profile. To give the address up for good, use `release_address` with `type=static_public` (irreversible).
 
+## Mail (group `mail`)
+
+dxmail forwards email: mail sent to the account's addresses is scanned and passed on to real inboxes the account owns. It is not a mailbox: nothing is stored to read later. Terms: a name, an alias and `local` are the same thing (the part before the @); an inbox and a destination are the same thing. Every name forwards to the same inboxes, and `name+anything@` works without setup.
+
+First setup, in this order: `mail_catalog` (what is offered), `mail_setup` (pick the one dxmail name, on every service domain at once), `mail_destination_add` (an inbox; a 6-digit code goes to it), `mail_destination_verify` (the code the person reads in that inbox; the first verified inbox goes live at once), `mail_filter_recipe` (the one filter to make in that inbox). `mail_status` shows the result.
+
+Own domain, in this order: `mail_domain_add`, publish the TXT record it returns, `mail_domain_verify`, `mail_alias_add` for every address that should receive mail, `mail_domain_delivery` when the addresses are real mailboxes at the domain's own mail host (relay), and last the domain's MX record set to `setup.mx`. No mail arrives before the MX record points there; from then on an address that was not added is refused, unless the domain is in relay delivery with `mail_domain_mode` `any` (a catch-all that asks the domain's own host). So add the names before the MX record.
+
+Plan gate: the entitlements feature `mail` needs an active paid plan (`past_due` does not have it; `mail_status` `entitled` says). Without it, `mail_setup`, `mail_destination_add`, `mail_destination_verify`, `mail_destination_change`, `mail_domain_add`, `mail_domain_verify`, `mail_domain_mode`, `mail_domain_delivery` and `mail_alias_add` answer 403 `plan_required` (`feature`, `feature_display`, `field`, `plan`, `upgrade_url`). Looking, pausing and removing still work. The checks run in this order: token, role, plan.
+
+Roles: the reading calls accept any token; `mail_alias_pause` and `mail_tag_deny` `add`/`remove` need `net-admin` or `mail-manager`; every other change needs `mail-manager` (or `admin`), so a plain `net-admin` token is refused there. The role made for an agent that only handles mail is `mail-manager` (see "Calling the API").
+
+Limits (inboxes per account, own domains per account, names per domain, code rates) are live data: read `mail_status` `limits` and `mail_catalog` `limits`, never quote numbers as fixed. 409 `mail_unavailable`: the mail service is not available on this server (any call but `mail_catalog`). Error extras are under `details` (for example `details.attempts_left`); a 429, role or plan refusal carries them at the top level instead. Any call can answer 500 `database_error`. Changes reach the mail servers within a few seconds.
+
+Secrets: the 6-digit code and the cancel, approve and not-me link tokens arrive only in mails. Whoever holds a link token can act without an account token. Never ask the user to paste a link or a link token into the chat: the person clicks the links in their own mail. The 6-digit code is the one thing the person reads out of the inbox and gives back, for `mail_destination_verify`. The link calls take a param named `token` that is the link token, not the account token: never send the account token to them. The `verify_record` value is meant for public DNS and is safe to show. Inbox addresses are personal data. Pass every address and every `confirm` value with `--data-urlencode`: with `-d`, the `+` in an address like `me+news@gmail.com` arrives as a space.
+
+Still in development: `mail_trace` is not implemented, `mode=pattern` is saved but not in effect, and the group can be hidden again by a server flag. Expect changes.
+
+### mail_catalog
+Start here: what dxmail offers before anything is set up. **Role:** any. Answers on any plan; needs no `mail` feature.
+```
+doxx -d "mail_catalog=1"
+```
+No params. Returns `domains` (the service domains a name is issued on), `customer_domains` (`max`, `aliases_per_domain`, `verify_record`, `modes`), `naming` (`pattern`, `min`, `max`, `separators`, `rules`, `too_close`), `reserved`, `plus_hint`, `providers`, `recipes` (per provider: `title`, `filter`, `steps`, `note`, `spam_address`, `list_id`, for a placeholder inbox), `list_id` (the List-Id on every unwanted message), `spam_subaddr` (the plus tag unwanted mail is addressed to), `limits`. `customer_domains.modes` lists only `explicit` (see Known manifest errors).
+
+### mail_setup
+Pick the account's one dxmail name. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_setup=1&local=NAME"
+```
+Param: `local` (3 to 40 characters `a-z 0-9 . _ -`, starting and ending with a letter or digit, no two separators in a row). The name is issued on every service domain at once. Irreversible: one name per account; it cannot be changed or removed afterwards, only paused, and names are never issued again. Ask the person before choosing. Mail to it is refused until an inbox is verified. Returns `alias` (`id`, `local`, `paused`), `addresses`, `plus_hint`, `live_destinations` (0: add and verify an inbox). Errors: 400 `invalid_name`, 409 `name_unavailable` (reserved, taken or too close to one that is), 409 `already_set_up` (`details.local`, `details.addresses`), 409 `mail_unavailable` (also when no service domain exists), 403 `plan_required`.
+
+### mail_status
+The whole state of the account's mail in one answer. **Role:** any.
+```
+doxx -d "mail_status=1"
+```
+No params. Applies destination changes that are due before it answers. Returns `entitled` (the plan includes `mail`), `alias` (the dxmail name: `id`, `local`, `paused`, `created_at`, `denied_tags`, `subject_tags`, `subject_tags_default`; `null` before `mail_setup`), `addresses`, `aliases[]` (the names on own domains), `customer_domains[]`, `domains`, `destinations[]` (`id` = the `dest_id` the destination calls take, `address`, `provider`, `verified`, `live` (mail goes there now), `plus_address`, `spam_subaddr`, `created_at`, `verified_at`, `code_expires_at`), `pending_changes[]` (`id`, `mode`, `old_dest_id`, `new_dest_id`, `requested_at`, `effective_at`), `today` (`forwarded`, `tagged`, `dropped`, `queued`, `egress`, `egress_refused`), `egress` (the `mail_egress_status` object), `limits` (`mail_destinations`, `mail_customer_domains`, each `used`/`max`).
+
+### mail_alias_pause
+Pause or resume a name. **Role:** net-admin or mail-manager.
+```
+doxx -d "mail_alias_pause=1&paused=1"
+```
+Params: `paused` (0 or 1), optional `alias_id` (default the dxmail name). While paused, mail to the name is accepted and discarded, not kept; senders are not told. Returns `paused`, `note`. Errors: 400 `invalid_paused`, 404 `no_alias`, 404 `not_found`. A `read-only` caller is told `required_role: "net-admin"`, though `mail-manager` passes too.
+
+### mail_tag_deny
+The plus tags blocked on a name: once a tag is listed, mail to `name+tag@` is refused (how an address given to one sender is shut off). **Role:** any for `list`; net-admin or mail-manager for `add` and `remove`.
+```
+doxx -d "mail_tag_deny=1&sub_action=add&tag=shop"
+```
+Params: `sub_action` (`add`, `remove`, `list`), `tag` (for `add`/`remove`: the text after the +, a leading + is stripped, lowercased, up to 64 characters), optional `alias_id`. Returns `local`, `denied_tags`, `max`. Errors: 400 `invalid_tag`, 409 `tag_limit`, 400 `invalid_sub_action`, 404 `no_alias`, 404 `not_found`.
+
+### mail_alias_subject_tags
+Turn subject tags on or off for a name: unwanted mail then gets a tag like `[spam:cn]` (kind and the delivering network's country) at the start of its subject. Wanted and bulk mail are never changed. **Role:** mail-manager. Does not need `mail`.
+```
+doxx -d "mail_alias_subject_tags=1&on=1"
+```
+Params: `on` (0, 1, or `default`: off for a forward name, on for a name on a relay domain), optional `alias_id`. Returns `alias` (`id`, `local`, `kind`, `domain_id`, `domain`, `addresses`, `paused`, `subject_tags`, `subject_tags_default`, `created_at`), `note`. Errors: 400 `invalid_on`, 404 `no_alias`, 404 `not_found`.
+
+### mail_destination_add
+Add an inbox to forward to and send it a 6-digit code. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_destination_add=1" --data-urlencode "address=you@example.com"
+```
+Param: `address`. The code goes to that inbox, never into this answer: the person reads it there and gives it for `mail_destination_verify`. Calling again with the same address sends a new code. An address at dxmail, or at a domain that receives its mail through dxmail, cannot be an inbox. Returns `destination` (`id`, `address`, `provider`, `verified`, `code_expires_at`), `code_life_minutes`, `code_attempts`, `message`. Errors: 400 `invalid_address`, 400 `own_domain`, 403 `destination_adds_locked` (adds locked after not-me reports: support only), 403 `address_suppressed` (the inbox's owner said "not me"), 409 `already_verified` (`details.dest_id`), 409 `destination_limit`, 409 `already_added`, 409 `mail_unavailable`, 429 `rate_minute`, `rate_day`, `rate_address`, `rate_unverified` (top-level `retry_after` in seconds and a `Retry-After` header), 403 `plan_required`. Side effect: sends the code mail, with a not-me link.
+
+### mail_destination_verify
+Verify an inbox with the code mailed to it. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_destination_verify=1&dest_id=DEST_ID&code=123456"
+```
+Params: `dest_id` (`destination.id` from `mail_destination_add`, or `destinations[].id` in `mail_status`), `code` (6 digits, from the person). The first verified inbox goes live at once (`live: true`); a later one must be put in use with `mail_destination_change` (`next` says so). Returns `destination` (`id`, `address`, `provider`, `verified`, `live`), `live`, `next`, `recipe` (as `mail_filter_recipe`). Errors: 400 `invalid_code`, 404 `not_found`, 400 `no_code`, 400 `code_expired`, 400 `code_spent` (`details.attempts_left` 0), 400 `code_wrong` (`details.attempts_left`), 409 `destination_limit`, 403 `plan_required`. After `no_code`, `code_expired` or `code_spent`, `mail_destination_add` with the same address sends a new code. Side effect: a confirmation mail.
+
+### mail_destination_delete
+Remove an inbox. **Role:** mail-manager.
+```
+doxx -d "mail_destination_delete=1&dest_id=DEST_ID" --data-urlencode "confirm=you@example.com"
+```
+Params: `dest_id`, `confirm` (the inbox address again, as `mail_status` shows it; case does not matter). A pending change that involves the inbox is cancelled. Returns `dest_id`, `deleted`. Errors: 404 `not_found`, 400 `confirm_mismatch`, 409 `only_destination` (the only live inbox: change to another one first).
+
+### mail_destination_change
+Point the mail at another verified inbox (`mode=replace`, default) or add a second one beside the first (`mode=add`). **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_destination_change=1&new_dest_id=DEST_ID&mode=replace" --data-urlencode "confirm=new@example.com"
+```
+Params: `new_dest_id` (a verified inbox), `confirm` (its address again), optional `mode`, `old_dest_id` (required for `replace` when mail goes to two inboxes). The change takes effect after 72 hours; every live inbox gets a notice at once with a cancel link and an approve link. One change at a time. When no inbox is live yet, the change applies at once and answers `live: true` with `message` only. Otherwise returns `live` (false), `change` (`id`, `mode`, `old_dest_id`, `new_dest_id`, `requested_at`, `effective_at`), `message`. Errors: 404 `no_alias`, 404 `not_found`, 409 `not_verified`, 400 `confirm_mismatch`, 409 `already_live`, 409 `change_pending`, 409 `destination_limit`, 400 `old_dest_required`, 400 `old_dest_not_live`, 400 `invalid_mode`, 409 `notice_not_queued` (the notice could not be queued: nothing changed), 403 `plan_required`. Applying a change sends a mail too.
+
+### mail_destination_change_cancel
+Cancel a destination change before it takes effect. **Role:** mail-manager, with `change_id`. With a link `token` instead, no account token: that is what the cancel link in the notice mail does, and the skills never call it that way.
+```
+doxx -d "mail_destination_change_cancel=1&change_id=CHANGE_ID"
+```
+Params: `change_id` (`pending_changes[].id` in `mail_status`; checked first), or `token` (the cancel link token, POST only). The account path returns `change_id`, `cancelled`; the link path `cancelled`, `message`. A change that is already cancelled answers success. Errors: 404 `not_found`, 409 `already_applied`; link path also 405 `post_required`, 400 or 404 `invalid_link`.
+
+### mail_destination_change_approve
+What the approve link in a change notice does: the change takes effect now instead of after 72 hours. **Role:** none (link token, POST only). The skills never call it; the person clicks the link in the mail. Param: `token` (the approve link token, not the account token). Returns `approved`, `message`; an already applied change answers success. Errors: 405 `post_required`, 400 or 404 `invalid_link`, 409 `already_cancelled`, 409 `not_applied`.
+
+### mail_destination_not_me
+What the not-me link in a verification mail does, for someone who did not ask for it. **Role:** none (link token, POST only). The skills never call it. Param: `token` (the link token, not the account token). The address is never mailed again by dxmail, on any account (later adds answer `address_suppressed`); two reports against one account lock its inbox adds (`destination_adds_locked`, support only). Returns `suppressed`, `message`. Errors: 405 `post_required`, 400 or 404 `invalid_link`.
+
+### mail_filter_recipe
+The one filter to make in an inbox so unwanted mail is sorted there, with steps for its provider. **Role:** any.
+```
+doxx -d "mail_filter_recipe=1&dest_id=DEST_ID"
+```
+Params: `dest_id` (wins; the recipe with the real address) or `provider` (`gmail`, `icloud`, `outlook`, `yahoo`, `fastmail`, `other`: a sample for a placeholder address). Unwanted mail (spam, scam, phishing) is still forwarded but marked: addressed to the inbox's plus address (`spam_address`) when it takes one, and carrying `List-Id: <unwanted.dxmail.ai>`; the filter matches either. Only a message that carries malware itself is not forwarded. Every forwarded message also has `X-Dxmail-Verdict`, `X-Dxmail-Scan`, `X-Dxmail-Alias` and `X-Dxmail-Trace` headers. The person makes the filter; nothing here changes the mailbox. Returns `recipe` (`provider`, `title`, `filter` (text to paste), `steps`, `note`, `spam_address` (absent when the inbox takes no plus address), `list_id`), and `dest_id` when called with one. Errors: 404 `not_found`, 400 `invalid_provider` (also when both are left out).
+
+### mail_stats
+Daily counts. **Role:** any.
+```
+doxx -d "mail_stats=1&days=7"
+```
+Param: optional `days` (7 or 30, default 30). Returns `days[]` (`day`, `forwarded`, `tagged`, `dropped`, `queued`, `egress`, `egress_refused`; newest first), `window`, `totals` (`7d`, `30d`). Counts only; nothing about senders or content is kept. Error: 400 `invalid_days`.
+
+### mail_trace
+Look up one message by its trace ID (the `X-Dxmail-Trace` header). **Role:** any. Not implemented: it never succeeds. Param: `trace_id` (`dx-` and 16 characters `a-z 2-7`). Errors: 400 `invalid_trace_id`, 409 `not_implemented` (`details.trace_id`). Do not call it for now.
+
+### mail_domain_add
+Claim a domain the account owns, so chosen names on it can receive mail. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_domain_add=1&domain=example.com"
+```
+Param: `domain` (an apex). A domain that is already a DNS zone on the account is verified at once (`verified_by: "dns_zone"`); otherwise the answer carries `verify_record` (`name`, `type`, `value`) to publish as TXT, and calling again returns the same record. Adding a domain already verified on this account answers success. dxmail's own names and anything under doxx.net are refused. Returns `domain` (`id`, `domain`, `verified`, `mode`, `effective_mode`, `delivery`, `relay_mx`, `relay_plus_address`, `prior_mx`, `setup`, `verify_record`, `aliases`, `aliases_max`, `created_at`), `verified`, `verified_by`, `verify_record` (while unverified), `message`. Errors: 400 `invalid_domain`, 409 `domain_taken`, 409 `domain_limit` (the mail domain cap, not the DNS add-on error of the same name), 409 `destination_on_domain` (an inbox of the account is at that domain), 403 `plan_required`. Side effect: reads the domain's MX hosts into `prior_mx`, for relay later.
+
+### mail_domain_verify
+Check the TXT record and mark the domain verified. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_domain_verify=1&domain_id=DOMAIN_ID"
+```
+Param: `domain_id`. Until verified the domain forwards nothing and takes no names; a claim not verified within 7 days is dropped. Returns `domain`, `verified`, `verified_by` (`txt` or `dns_zone`), `message`. Errors: 404 `not_found`, 409 `txt_not_found` (`details.verify_record`, `details.found`: publish the record, wait for DNS, call again), 403 `plan_required`.
+
+### mail_domain_list
+The account's own mail domains. **Role:** any.
+```
+doxx -d "mail_domain_list=1"
+```
+No params. Returns `customer_domains[]` (`id`, `domain`, `verified`, `verified_at`, `mode`, `effective_mode`, `pattern`, `delivery` (`forward` or `relay`), `relay_mx`, `relay_plus_address`, `prior_mx[]`, `setup` (`mx`: the MX record to publish; for relay also `allowlist`, `provider`, `instructions`), `verify_record`, `aliases[]`, `aliases_max`, `created_at`), `max`, `aliases_per_domain`, `verify_record` (the record label `_dxmail-verify`, a string). `relay_mx` and `relay_plus_address` apply only while delivery is relay.
+
+### mail_domain_mode
+How a domain decides which addresses receive mail. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_domain_mode=1&domain_id=DOMAIN_ID&mode=any"
+```
+Params: `domain_id`, `mode` (`explicit`, default: only the added names; `any`: catch-all for a relay domain, every address is accepted and the domain's own mail host is asked whether it exists; `pattern`: saved, not in effect), `pattern` (with `mode=pattern`). This is not forward or relay (that is `mail_domain_delivery`). Returns `domain_id`, `mode`, `effective_mode` (`explicit` or `any`: what is in effect), `note`. Errors: 400 `invalid_mode`, 400 `invalid_pattern`, 404 `not_found`, 409 `not_available` (`details.domain_id`, `mode`, `effective_mode`, `stored: true`; `details.reason` `forward_delivery` for `any` on a forwarding domain), 403 `plan_required`. A 409 `not_available` still saves the mode: `any` takes effect when the domain switches to relay and stops when it switches back.
+
+### mail_domain_delivery
+Choose how a verified domain's mail is delivered. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_domain_delivery=1&domain_id=DOMAIN_ID&delivery=relay&relay_mx=aspmx.l.google.com"
+```
+Params: `domain_id`, `delivery` (`forward`, default: to the account's inboxes; `relay`: dxmail delivers each scanned message to the domain's own mail host for the same address), `relay_mx` (with relay: that host's public name; when left out, the host already stored, else the domain's first MX host from when it was added, and `relay_mx_suggested` is true), `plus_address` (with relay, optional: 1 (default) when the host accepts `name+tag@`, 0 when not; shown as `relay_plus_address`). The MX record must be `setup.mx` either way. With relay the inboxes are not used and subject tags default on; after choosing relay the mail host must allow mail from dxmail: `setup.allowlist` is the address block, `setup.instructions` names where (`google_inbound_gateway`, `microsoft_connector`, `generic`). Going back to forward keeps `relay_mx`. Only added names receive mail, except a relay domain in mode `any`. Returns `domain` (with `setup` `mx`, `allowlist`, `provider`, `instructions`), `verified`, `delivery`, `relay_mx`, `relay_plus_address`, `relay_mx_suggested`, `message`. Errors: 400 `invalid_delivery`, 400 `invalid_plus_address`, 404 `not_found`, 409 `not_verified`, 400 `relay_mx_required` (`details.prior_mx`), 400 or 409 `invalid_relay_mx` (`details.relay_mx`, `details.reason`: `syntax`, `ours`, `self`, `loop`, `unresolvable`, `not_public`, `lookup_failed`), 403 `plan_required`. Side effect: looks `relay_mx` up in DNS.
+
+### mail_domain_delete
+Remove a domain. **Role:** mail-manager.
+```
+doxx -d "mail_domain_delete=1&domain_id=DOMAIN_ID&confirm=example.com"
+```
+Params: `domain_id`, `confirm` (the domain name again). Refused while the domain has names: remove them first. Re-adding the domain later gives it a new id and a new claim. Returns `domain_id`, `domain`, `deleted`. Errors: 404 `not_found`, 400 `confirm_mismatch`, 409 `aliases_exist` (`details.aliases`).
+
+### mail_alias_add
+Add a name on a verified own domain: `name@domain` and `name+anything@domain` then receive mail. **Role:** mail-manager. Needs `mail`.
+```
+doxx -d "mail_alias_add=1&domain_id=DOMAIN_ID&local=hello"
+```
+Params: `domain_id`, `local` (same format as `mail_setup`; reserved words are allowed on your own domain). A name that reads the same as one already on the domain is refused. Removing a name and adding it again on the same domain revives it. Returns `alias` (`id`, `local`, `kind`, `domain_id`, `domain`, `addresses`, `paused`, `subject_tags`, `subject_tags_default`, `created_at`), `address`, `plus_hint`, `live_destinations`. Errors: 400 `invalid_name`, 404 `not_found`, 409 `domain_not_verified`, 409 `name_unavailable`, 409 `alias_limit`, 403 `plan_required`.
+
+### mail_alias_delete
+Remove a name from an own domain; mail to it is refused from then on. **Role:** mail-manager.
+```
+doxx -d "mail_alias_delete=1&alias_id=ALIAS_ID" --data-urlencode "confirm=hello@example.com"
+```
+Params: `alias_id` (`aliases[].id` in `mail_alias_list`), `confirm` (the address again). The dxmail name cannot be removed, only paused. Returns `alias_id`, `address`, `deleted`. Errors: 404 `not_found`, 409 `service_alias` (the dxmail name: pause it instead), 400 `confirm_mismatch`.
+
+### mail_alias_list
+Every name of the account with its addresses. **Role:** any.
+```
+doxx -d "mail_alias_list=1"
+```
+No params. Returns `aliases[]` (`id` = the `alias_id` other calls take, `local`, `kind` (`service`: the dxmail name; `customer`: a name on an own domain), `domain_id`, `domain`, `addresses`, `paused`, `subject_tags`, `subject_tags_default`, `created_at`).
+
+### mail_egress_status
+Sending as one of the account's addresses, and whether it is allowed now. **Role:** any.
+```
+doxx -d "mail_egress_status=1"
+```
+No params. There is nothing to call to send: the person writes from an inbox with `live: true`, to `<alias>+<local>=<domain>@<alias-domain>` (for the name `herwy`, a message to `herwy+b=example.com@dxmail.ai` reaches `b@example.com` from `herwy@dxmail.ai`); Reply on a forwarded message already uses such an address. One recipient per message, no Cc. Names on a relay domain do not use this. Sending follows the plan; every outgoing message is scanned, a refused one counts as a strike, and three strikes in 30 days or one message with malware lock sending until support reviews it (support@doxx.net). Receiving is never affected. Returns `enabled`, `locked`, `locked_reason` (`strikes` or `malware`, or null), `locked_at`, `strikes_30d`, `limits` (`first_contact_per_day`, `first_contact_per_hour`, `replies_per_day`, `per_correspondent_per_day`), `today` (`egress`, `egress_refused`), `reply_address_format`, `how_it_works`.
+
 ## Proxy (group `proxy`)
 
 Web Privacy: web traffic appears from another location with a spoofed browser fingerprint. Enabling it needs the `proxy` feature (Pro).
@@ -610,10 +800,10 @@ No params; send `If-None-Match` with the ETag you hold to get 304 with no body w
 
 ## Tokens (group `tokens`)
 
-Roles: `admin`, `net-admin`, `read-only`, and `device` (a gateway credential bound to one tunnel). Every call here needs `admin` except `user_list_tokens` (any role), and `create_token` with `role=device` (a `net-admin` token may mint it). `target_token` is the full token string: read it from `user_list_tokens` inside the shell and never print it (a `device` credential is not in that list).
+Roles: `admin`, `net-admin`, `mail-manager` (mail only, see "Calling the API"), `read-only`, and `device` (a gateway credential bound to one tunnel). Every call here needs `admin` except `user_list_tokens` (any role), and `create_token` with `role=device` (a `net-admin` token may mint it). `target_token` is the full token string: read it from `user_list_tokens` inside the shell and never print it (a `device` credential is not in that list).
 
 ### user_list_tokens
-**Role:** any. An admin token sees every token on the account; a `net-admin` or `read-only` token sees only itself. Gateway (`device`) credentials are never listed, for any caller: a `device` token gets an empty list, not itself. Manage those through the agent: `list_agents` (`credentials`, the live count), `update_agent` (re-hosting or unhosting revokes them) and `delete_agent`.
+**Role:** any. An admin token sees every token on the account; a `net-admin`, `mail-manager` or `read-only` token sees only itself. Gateway (`device`) credentials are never listed, for any caller: a `device` token gets an empty list, not itself. Manage those through the agent: `list_agents` (`credentials`, the live count), `update_agent` (re-hosting or unhosting revokes them) and `delete_agent`.
 ```
 doxx -d "user_list_tokens=1" | jq '.tokens // [] | .[] | {label, role, expires_at, revoked_at, is_current}'
 ```
@@ -624,14 +814,14 @@ Returns `tokens[]`: `token` (full value: filter it out), `label`, `role`, `creat
 ```
 doxx -d "create_token=1&label=my-agent&role=net-admin&expires_at=2026-12-17T00:00:00Z"
 ```
-Optional: `label` (max 64 chars), `role` (`admin`, `net-admin`, `read-only`, `device`; **default `read-only`**), `expires_at` (RFC3339). Always pass `role` and `expires_at` explicitly. `role=device` needs `tunnel_token` (one of the account's tunnels; the token is born bound to it) and takes an optional `agent_id` (binds that agent to the tunnel's device; the tunnel needs a device hash). Returns `new_token` (store it securely, never print it); for `device` also `role`, `bound_tunnel` (a `tunnel_token`) and `bound_agent_id`.
+Optional: `label` (max 64 chars), `role` (`admin`, `net-admin`, `mail-manager`, `read-only`, `device`; **default `read-only`**), `expires_at` (RFC3339). Always pass `role` and `expires_at` explicitly. `role=device` needs `tunnel_token` (one of the account's tunnels; the token is born bound to it) and takes an optional `agent_id` (binds that agent to the tunnel's device; the tunnel needs a device hash). Returns `new_token` (store it securely, never print it); for `device` also `role`, `bound_tunnel` (a `tunnel_token`) and `bound_agent_id`.
 
 ### update_token
 Change label, role or expiry. **Role:** admin.
 ```
 doxx -d "update_token=1&target_token=TARGET_TOKEN&expires_at=2027-01-01T00:00:00Z"
 ```
-Params: `target_token`; optional `label` (empty clears it), `role` (`admin`, `net-admin`, `read-only`), `expires_at` (RFC3339 or `never`). Works on an expired token (extend its expiry to revive it), not on a revoked one. Cannot lower the role of your own active token.
+Params: `target_token`; optional `label` (empty clears it), `role` (`admin`, `net-admin`, `mail-manager`, `read-only`), `expires_at` (RFC3339 or `never`). Works on an expired token (extend its expiry to revive it), not on a revoked one. Cannot lower the role of your own active token.
 
 ### revoke_token
 Revoke at once (soft). **Role:** admin. Param: `target_token`. The token stays listed with `revoked_at`. Refused for your own active token and the last admin token.
@@ -935,3 +1125,11 @@ Where the live manifest (as of 2026-11-17) still disagrees with the handler code
 - `set_mobile_options` and `get_mobile_options`: `transport` is `normal`, `wss`, `sip`, `icmp`, `quic`, `cloudflare` or `https`, not `stealth` or `obfuscated`; `connection_profile` is `security`, `tinfoilhat`, `streaming`, `censorship` or `custom`, not `speed`; extra params `firewall`, `tcp_fingerprint`, `ipv4_public_enabled`; `get_mobile_options` nests its fields under `mobile_options`.
 - `list_agents`: the manifest does not list `host_tunnel_name` and `host_tunnel_token`, which a hosted agent's entry carries. Treat `host_tunnel_token` as a credential when it is present.
 - `device_list_unified`: an object (`my_devices`, `guest_accounts`, `subscription`), not an array.
+- `create_token` (`role=mail-manager`): the manifest names five non-mail calls a `mail-manager` token may make (`auth`, `user_list_tokens`, `get_profile` and two app-only calls outside the public API); the handler also allows `current_build`, `macos_releases`, `servers` and `dns_get_options`. The refusal's `allowed` list is the full set (it names the app-only calls too); its `message` names only four calls.
+- `mail_catalog`: `customer_domains.modes` is hard-coded to `explicit`, though `any` is in effect on relay domains (`mail_domain_mode`).
+- `mail_domain_delivery`: the description says that with relay only added names receive mail; a relay domain in mode `any` is a catch-all.
+- `mail_destination_change`: when no inbox is live yet, the change applies at once and returns `live: true` and `message` only, with no 72 hour wait and no `change`.
+- `mail_destination_change_cancel`: the account path (`change_id`) returns `change_id` and `cancelled`, not `message`, and does not need POST.
+- `mail_domain_list`: the top-level `verify_record` is the record label string `_dxmail-verify`, not a `{name, type, value}` object.
+- `mail_destination_verify`: on an inbox that is already verified, any 6 digits answer success.
+- `mail_*` returns lists: `mail_unavailable` (409) is listed only by `mail_setup`, though every call but `mail_catalog` can answer it, and `plan_required` (403) from `mail_domain_mode` and `mail_domain_delivery`.

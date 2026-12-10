@@ -54,7 +54,7 @@ If the user says "full", "everything", "with domain", "ad blocking", or is a pow
 
 Run the token check from "Calling the API". Never read, print or ask to see the token itself.
 
-If it succeeds, note the `role` it returns: `net-admin` or `admin` can run the whole wizard; `read-only` cannot create anything (ask for a Network Admin token). Then go to the entitlements check below.
+If it succeeds, note the `role` it returns: `net-admin` or `admin` can run the whole wizard; `read-only` cannot create anything and `mail-manager` can only handle dxmail (for either, ask for a Network Admin token). Then go to the entitlements check below.
 
 If there is no token or the check fails, the human does these steps (offer to wait, then run the check again):
 

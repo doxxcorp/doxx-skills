@@ -1,0 +1,11 @@
+name: manage-mail
+description: "Manage doxx.net mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, pausing, blocked tags, replies, stats"
+version: {{version}}
+homepage: https://github.com/doxxcorp/doxx-skills
+user-invocable: false
+metadata:
+  openclaw:
+    requires:
+      env: [DOXX_TOKEN]
+      bins: [curl, jq]
+    primaryEnv: DOXX_TOKEN
