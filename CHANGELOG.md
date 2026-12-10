@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+Mail (dxmail email forwarding) against the live Config API manifest of 2026-12-10 and the dn-config handlers. The mail API is still in development: expect changes.
+
+- New `manage-mail` skill: the account's dxmail name (chosen by the user and confirmed, since it can never be changed or removed), inboxes with the emailed code, changing inboxes (72 hour wait), the filter recipe, own domains with relay delivery to Google Workspace, Microsoft 365 or another mail host (MX record last), pausing, blocked plus tags, subject tags, replies sent as the name, stats, and removals with `confirm`. The skill never calls the approve, not-me or link-cancel calls: those are the links in the mails.
+- `api/reference.md`: a Mail section with all 26 `mail_*` endpoints, the plan gate (403 `plan_required`, active paid plan), the new `plan_required` and `mail_manager_restricted` errors, and the places where the manifest text and the handlers disagree.
+- New token role `mail-manager` (dxmail only, walled from everything else; beside `net-admin`, not inside it) in the reference, `manage-tokens`, `doxxnet`, `network-wizard`, the token advice and the shared errors table.
+- `doxxnet` routes mail requests to `manage-mail`.
+- `make validate` fails when `core.fileMode=false` on a filesystem that keeps the exec bit: `git status` and `make build-check` cannot see a lost exec bit then.
+
 ## 1.2.1
 
 Sync against the live Config API manifest of 2026-12-08 (the daily api-drift check has failed since 2026-11-27).

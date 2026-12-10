@@ -56,7 +56,7 @@ claude /plugin install doxxnet
 3. Switch to the **Plugins** tab and search for "doxx": **doxxnet** will appear
 4. Click **Install** and choose your scope
 
-The plugin installs all 14 skills (see [Skills](#skills)), so when `doxxnet` hands a request to a specialist skill such as `manage-vps`, that skill is there. Use any skill as a slash command:
+The plugin installs all 15 skills (see [Skills](#skills)), so when `doxxnet` hands a request to a specialist skill such as `manage-vps`, that skill is there. Use any skill as a slash command:
 
 ```
 /doxxnet:network-wizard
@@ -116,7 +116,7 @@ Two entry points cover everything, available across all three platforms:
 
 | Command | What it does |
 |---------|-------------|
-| **doxxnet** | Manage anything: tunnels, firewall, domains, DNS blocking, IP addresses, devices, cloud servers (VPS), account, tokens, agents, stats: just describe what you want |
+| **doxxnet** | Manage anything: tunnels, firewall, domains, DNS blocking, IP addresses, devices, cloud servers (VPS), mail, account, tokens, agents, stats: just describe what you want |
 | **network-wizard** | Guided setup: walks through auth, server selection, tunnel creation, mesh networking, client install, and optional domain/DNS/blocking config |
 
 Skills call the doxx.net API directly via `curl`: no intermediate server, no background processes.
@@ -137,6 +137,7 @@ Every skill exists for all three runtimes (`claude/skills/`, `openclaw/skills/`,
 | **manage-agents** | AI-agent chat principals for the doxxGateway, webhook agents, legacy bot cleanup |
 | **manage-domains** | Register and import domains, DNS records, TLS certificates |
 | **manage-firewall** | Open ports, port forwards, link tunnels for mesh networking |
+| **manage-mail** | Mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, pausing, blocked tags, replies, stats |
 | **manage-dns-blocking** | Blocklists, allow and block rules, pause blocking, Secure DNS, blocklist stats |
 | **manage-vps** | Cloud servers (VPS): catalog and live prices, create, power, mesh access, DNS, root password, SSH keys, delete |
 | **network-status** | Live status: tunnels, devices, bandwidth, security alerts, this machine's public address |

@@ -518,7 +518,7 @@ Roles: the reading calls accept any token; `mail_alias_pause` and `mail_tag_deny
 
 Limits (inboxes per account, own domains per account, names per domain, code rates) are live data: read `mail_status` `limits` and `mail_catalog` `limits`, never quote numbers as fixed. 409 `mail_unavailable`: the mail service is not available on this server (any call but `mail_catalog`). Error extras are under `details` (for example `details.attempts_left`); a 429, role or plan refusal carries them at the top level instead. Any call can answer 500 `database_error`. Changes reach the mail servers within a few seconds.
 
-Secrets: the 6-digit code and the cancel, approve and not-me link tokens arrive only in mails. Whoever holds a link token can act without an account token. Never ask the user to paste a link or a link token into the chat: the person clicks the links in their own mail. The 6-digit code is the one thing the person reads out of the inbox and gives back, for `mail_destination_verify`. The link calls take a param named `token` that is the link token, not the account token: never send the account token to them. The `verify_record` value is meant for public DNS and is safe to show. Inbox addresses are personal data.
+Secrets: the 6-digit code and the cancel, approve and not-me link tokens arrive only in mails. Whoever holds a link token can act without an account token. Never ask the user to paste a link or a link token into the chat: the person clicks the links in their own mail. The 6-digit code is the one thing the person reads out of the inbox and gives back, for `mail_destination_verify`. The link calls take a param named `token` that is the link token, not the account token: never send the account token to them. The `verify_record` value is meant for public DNS and is safe to show. Inbox addresses are personal data. Pass every address and every `confirm` value with `--data-urlencode`: with `-d`, the `+` in an address like `me+news@gmail.com` arrives as a space.
 
 Still in development: `mail_trace` is not implemented, `mode=pattern` is saved but not in effect, and the group can be hidden again by a server flag. Expect changes.
 
@@ -567,7 +567,7 @@ Params: `on` (0, 1, or `default`: off for a forward name, on for a name on a rel
 ### mail_destination_add
 Add an inbox to forward to and send it a 6-digit code. **Role:** mail-manager. Needs `mail`.
 ```
-doxx -d "mail_destination_add=1&address=you@example.com"
+doxx -d "mail_destination_add=1" --data-urlencode "address=you@example.com"
 ```
 Param: `address`. The code goes to that inbox, never into this answer: the person reads it there and gives it for `mail_destination_verify`. Calling again with the same address sends a new code. An address at dxmail, or at a domain that receives its mail through dxmail, cannot be an inbox. Returns `destination` (`id`, `address`, `provider`, `verified`, `code_expires_at`), `code_life_minutes`, `code_attempts`, `message`. Errors: 400 `invalid_address`, 400 `own_domain`, 403 `destination_adds_locked` (adds locked after not-me reports: support only), 403 `address_suppressed` (the inbox's owner said "not me"), 409 `already_verified` (`details.dest_id`), 409 `destination_limit`, 409 `already_added`, 409 `mail_unavailable`, 429 `rate_minute`, `rate_day`, `rate_address`, `rate_unverified` (top-level `retry_after` in seconds and a `Retry-After` header), 403 `plan_required`. Side effect: sends the code mail, with a not-me link.
 
@@ -581,14 +581,14 @@ Params: `dest_id` (`destination.id` from `mail_destination_add`, or `destination
 ### mail_destination_delete
 Remove an inbox. **Role:** mail-manager.
 ```
-doxx -d "mail_destination_delete=1&dest_id=DEST_ID&confirm=you@example.com"
+doxx -d "mail_destination_delete=1&dest_id=DEST_ID" --data-urlencode "confirm=you@example.com"
 ```
 Params: `dest_id`, `confirm` (the inbox address again, as `mail_status` shows it; case does not matter). A pending change that involves the inbox is cancelled. Returns `dest_id`, `deleted`. Errors: 404 `not_found`, 400 `confirm_mismatch`, 409 `only_destination` (the only live inbox: change to another one first).
 
 ### mail_destination_change
 Point the mail at another verified inbox (`mode=replace`, default) or add a second one beside the first (`mode=add`). **Role:** mail-manager. Needs `mail`.
 ```
-doxx -d "mail_destination_change=1&new_dest_id=DEST_ID&confirm=new@example.com&mode=replace"
+doxx -d "mail_destination_change=1&new_dest_id=DEST_ID&mode=replace" --data-urlencode "confirm=new@example.com"
 ```
 Params: `new_dest_id` (a verified inbox), `confirm` (its address again), optional `mode`, `old_dest_id` (required for `replace` when mail goes to two inboxes). The change takes effect after 72 hours; every live inbox gets a notice at once with a cancel link and an approve link. One change at a time. When no inbox is live yet, the change applies at once and answers `live: true` with `message` only. Otherwise returns `live` (false), `change` (`id`, `mode`, `old_dest_id`, `new_dest_id`, `requested_at`, `effective_at`), `message`. Errors: 404 `no_alias`, 404 `not_found`, 409 `not_verified`, 400 `confirm_mismatch`, 409 `already_live`, 409 `change_pending`, 409 `destination_limit`, 400 `old_dest_required`, 400 `old_dest_not_live`, 400 `invalid_mode`, 409 `notice_not_queued` (the notice could not be queued: nothing changed), 403 `plan_required`. Applying a change sends a mail too.
 
@@ -674,7 +674,7 @@ Params: `domain_id`, `local` (same format as `mail_setup`; reserved words are al
 ### mail_alias_delete
 Remove a name from an own domain; mail to it is refused from then on. **Role:** mail-manager.
 ```
-doxx -d "mail_alias_delete=1&alias_id=ALIAS_ID&confirm=hello@example.com"
+doxx -d "mail_alias_delete=1&alias_id=ALIAS_ID" --data-urlencode "confirm=hello@example.com"
 ```
 Params: `alias_id` (`aliases[].id` in `mail_alias_list`), `confirm` (the address again). The dxmail name cannot be removed, only paused. Returns `alias_id`, `address`, `deleted`. Errors: 404 `not_found`, 409 `service_alias` (the dxmail name: pause it instead), 400 `confirm_mismatch`.
 

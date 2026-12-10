@@ -1,7 +1,7 @@
 ---
 name: doxxnet
-description: "Manage your doxx.net private network: tunnels, devices, firewall, domains, DNS blocking, IP addresses, profiles, cloud servers, agents, tokens, account, bandwidth stats, and security alerts"
-version: 1.2.1
+description: "Manage your doxx.net private network: tunnels, devices, firewall, domains, DNS blocking, IP addresses, profiles, cloud servers, mail, agents, tokens, account, bandwidth stats, and security alerts"
+version: 1.3.0
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: true
 metadata:
@@ -32,6 +32,7 @@ doxx.net: what can I help with?
   Devices        List, rename, change icons, delete devices
   IP Addresses   Assign, release, rotate IPs; lease dedicated IPv4; saved connections
   Cloud Servers  Create and run cloud servers (VPS) on doxx.net
+  Mail           dxmail forwarding: your name, inboxes, your own domains, replies
   Account        Recovery contacts, notifications, plan and pricing, account deletion
   Tokens         Create and manage auth tokens; roles, expiry, geo/IP fences, tunnel scope
   Agents         Create, edit, re-host, delete AI-agent chat principals for the doxxGateway
@@ -89,7 +90,7 @@ printf %s "${DOXX_TOKEN:-$(grep -m1 -s . ~/.config/doxx/token || printf %s "${DO
 
 **No token, or the check fails:** ask the user to:
 
-1. Create a token in the portal at https://app.doxx.net: Account > Auth Tokens, role **Network Admin**, expiry 7 to 30 days. Admin is needed only to manage tokens or billing.
+1. Create a token in the portal at https://app.doxx.net: Account > Auth Tokens, role **Network Admin** (for an agent that only handles the user's dxmail: `mail-manager`, which can do nothing else, and which a Network Admin token cannot replace), expiry 7 to 30 days. Admin is needed only to manage tokens or billing.
 2. Save it on this machine themselves, in their own terminal, with mode 0600. For example (the paste is not shown on screen):
    `mkdir -p ~/.config/doxx && (umask 077 && read -rs t && printf %s "$t" > ~/.config/doxx/token)`
    Or `read -rs DOXX_TOKEN && export DOXX_TOKEN` before starting the session (the paste is not shown and stays out of the shell history).
@@ -162,7 +163,7 @@ An error has `status: "error"` and a `message`. Read the `context` field too, wh
 | `vps_firewall_limit` | 409 | `used`, `max`, `fix`, `upgrade_url` | A cloud server already holds its plan's cap of firewall rules (the default ICMP rules do not count). Show `fix`: the user removes a rule or moves to a plan with a higher cap. `upgrade_url` is a portal path, as for `vps_limit`. |
 | `dedicated_ip_limit` (key `error`) | 200 | `current_count`, `max_slots`, `existing_allocation` | Every dedicated IPv4 slot is in use. `existing_allocation` names the IP and server that hold it and carries a `tunnel_token`: name that tunnel, never print the token. |
 | `profile_in_use` | 409 | `in_use_by` (device name), `in_use_tunnel_token`, `in_use_server`, `profile_id`, `release_action` | The profile is live on another connected tunnel: it is bound there, or that tunnel holds one of the profile's reserved addresses. Show `message`. `in_use_tunnel_token` is a credential: never print it. To name the tunnel, match it against `list_tunnels` inside the shell and show only the `name`. Never act on `release_action`: it describes a call outside the public API. Tell the user to disconnect that tunnel (by name, on `in_use_by`) or pick another profile. Other profile and address calls (lock, unlock, release, lease) answer the same conflict with the key `error` and only `in_use_by`. |
-| `insufficient_role` (key `error`) | 403 | `required_role`, `your_role` | The token's role is too low for this call. Ask the user for a token with the named role. Do not look for a way around it. |
+| `insufficient_role` (key `error`) | 403 | `required_role`, `your_role`; with `error_code` `mail_manager_restricted` also `allowed` | The token's role is too low for this call. Ask the user for a token with the named role. Do not look for a way around it. `mail_manager_restricted`: the token is a `mail-manager` token, which can only handle dxmail; any other work needs a `net-admin` (or `admin`) token. |
 | (none: HTTP 423, profile lock) | 423 | `lock_type` (`settings` or `ip`), `profile_id`, `profile_name`; a settings lock also has `in_use`, `in_use_by` (device name) | The tunnel's saved profile is locked against this change. Show `message` and name the profile. Do not unlock it on your own: ask the user first (`unlock_profile` with that `lock_type`). With `in_use: true` the profile is live on `in_use_by`: that device must disconnect from it or switch profiles first. |
 
 Any other error: a plain `message`, often with `context` and a `fix`. A bad or expired token fails every call: run the token check from "Calling the API".
@@ -366,6 +367,10 @@ Full detail: the `manage-addresses` skill.
 
 Cloud servers (Linux virtual machines on doxx.net) need the cloud server add-on, sold on every plan, Free included. Everything about them, from the catalog and prices (`vps_catalog`, read live: never quote prices) through `vps_create`, power, mesh access, DNS and reverse DNS, to `vps_delete`: the `manage-vps` skill. A server's public ports are opened with the firewall endpoints and its own `tunnel_token`.
 
+## Mail
+
+dxmail forwards mail to the user's real inbox: a name on dxmail.ai and dxmail.si, names on the user's own domains, filtering of unwanted mail, and replies sent as that name. It is not a mailbox. Setting it up needs an active paid plan (`plan_required` otherwise) and a `mail-manager` (or `admin`) token: a `net-admin` token cannot set up mail. Everything about it, from `mail_catalog` and `mail_status` through `mail_setup`, inboxes, own domains and relay delivery, to pausing and removing names: the `manage-mail` skill.
+
 ## Account
 
 Full detail: the `manage-account` skill.
@@ -380,15 +385,15 @@ Recovery codes are created in the portal (https://app.doxx.net/ops/account/profi
 
 Full detail: the `manage-tokens` skill.
 
-- `user_list_tokens`: tokens with role, expiry, revocation, fences and tunnel scope. An admin token sees all; `net-admin` and `read-only` see only themselves. Gateway (`device`) credentials are never listed (a `device` caller gets an empty list, `tokens: null`): for those use `list_agents` (`credentials` count), `update_agent` (re-host or unhost revokes them) and `delete_agent`. It returns full token values: never print them.
-- `create_token` (admin; net-admin for `role=device`): Optional: `label`, `role` (`admin`, `net-admin`, `read-only` or `device`; default `read-only`), `expires_at` (RFC3339). `role=device` needs `tunnel_token`, optional `agent_id`. Returns `new_token`: save it to a 0600 file, never print it.
+- `user_list_tokens`: tokens with role, expiry, revocation, fences and tunnel scope. An admin token sees all; `net-admin`, `mail-manager` and `read-only` see only themselves. Gateway (`device`) credentials are never listed (a `device` caller gets an empty list, `tokens: null`): for those use `list_agents` (`credentials` count), `update_agent` (re-host or unhost revokes them) and `delete_agent`. It returns full token values: never print them.
+- `create_token` (admin; net-admin for `role=device`): Optional: `label`, `role` (`admin`, `net-admin`, `mail-manager`, `read-only` or `device`; default `read-only`), `expires_at` (RFC3339). `role=device` needs `tunnel_token`, optional `agent_id`. Returns `new_token`: save it to a 0600 file, never print it.
 - `update_token`: params `target_token`. Optional: `label`, `role`, `expires_at` (RFC3339 or `never`)
 - `revoke_token` / `unrevoke_token` / `delete_token`: params `target_token`. Your own active token and the last admin token cannot be revoked or deleted.
 - `add_geo_fence` / `remove_geo_fence`: params `target_token`, `country` (ISO 3166-1 alpha-2)
 - `add_ip_fence` / `remove_ip_fence`: params `target_token`, `cidr`
 - `add_token_tunnel` / `remove_token_tunnel`: limit a token to some tunnels. Params: `target_token`, `tunnel_token`
 
-The token check (`auth`) returns the token's `role`. To rotate: create the new token first, then revoke the old one. For an agent: `net-admin`, 7 to 30 day expiry, IP fence where possible. Redeeming a recovery code revokes every token on the account and issues one new admin token.
+The token check (`auth`) returns the token's `role`. To rotate: create the new token first, then revoke the old one. For an agent: `net-admin` (`mail-manager` for one that only handles dxmail), 7 to 30 day expiry, IP fence where possible. Redeeming a recovery code revokes every token on the account and issues one new admin token.
 
 ## Agents
 
@@ -461,6 +466,7 @@ full endpoint snapshot (the live schema at https://config.doxx.net/ still wins o
 - `references/manage-dns-blocking.md`: Manage doxx.net DNS blocking: blocklists, whitelist/blacklist domains, pause blocking, custom rules, blocklist stats, Secure DNS, cross-tunnel DNS views
 - `references/manage-domains.md`: Manage doxx.net domains: register, DNS records, TLS certificates, import external domains
 - `references/manage-firewall.md`: Manage doxx.net firewall rules: open ports, port forwards, link tunnels for mesh networking, manage access rules
+- `references/manage-mail.md`: Manage doxx.net mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, pausing, blocked tags, replies, stats
 - `references/manage-tokens.md`: Manage doxx.net auth tokens: create, revoke, update roles, device tokens bound to a tunnel or agent, geo/IP fences, and tunnel scoping
 - `references/manage-tunnels.md`: Manage doxx.net tunnels: create, update, move, delete devices and get WireGuard configs
 - `references/manage-vps.md`: Manage doxx.net cloud servers (VPS): catalog and live prices, create, power, mesh access, DNS and reverse DNS, root password, SSH keys, delete

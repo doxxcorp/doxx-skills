@@ -1,0 +1,5 @@
+name: manage-mail
+description: "Manage doxx.net mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, pausing, blocked tags, replies, stats"
+argument-hint: "[action] [name or domain]"
+user-invocable: true
+allowed-tools: Bash(curl *), Bash(printf *), Bash(jq *)

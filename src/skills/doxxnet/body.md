@@ -25,6 +25,7 @@ doxx.net: what can I help with?
   Devices        List, rename, change icons, delete devices
   IP Addresses   Assign, release, rotate IPs; lease dedicated IPv4; saved connections
   Cloud Servers  Create and run cloud servers (VPS) on doxx.net
+  Mail           dxmail forwarding: your name, inboxes, your own domains, replies
   Account        Recovery contacts, notifications, plan and pricing, account deletion
   Tokens         Create and manage auth tokens; roles, expiry, geo/IP fences, tunnel scope
   Agents         Create, edit, re-host, delete AI-agent chat principals for the doxxGateway
@@ -174,6 +175,10 @@ Full detail: the `manage-addresses` skill.
 
 Cloud servers (Linux virtual machines on doxx.net) need the cloud server add-on, sold on every plan, Free included. Everything about them, from the catalog and prices (`vps_catalog`, read live: never quote prices) through `vps_create`, power, mesh access, DNS and reverse DNS, to `vps_delete`: the `manage-vps` skill. A server's public ports are opened with the firewall endpoints and its own `tunnel_token`.
 
+## Mail
+
+dxmail forwards mail to the user's real inbox: a name on dxmail.ai and dxmail.si, names on the user's own domains, filtering of unwanted mail, and replies sent as that name. It is not a mailbox. Setting it up needs an active paid plan (`plan_required` otherwise) and a `mail-manager` (or `admin`) token: a `net-admin` token cannot set up mail. Everything about it, from `mail_catalog` and `mail_status` through `mail_setup`, inboxes, own domains and relay delivery, to pausing and removing names: the `manage-mail` skill.
+
 ## Account
 
 Full detail: the `manage-account` skill.
@@ -188,15 +193,15 @@ Recovery codes are created in the portal (https://app.doxx.net/ops/account/profi
 
 Full detail: the `manage-tokens` skill.
 
-- `user_list_tokens`: tokens with role, expiry, revocation, fences and tunnel scope. An admin token sees all; `net-admin` and `read-only` see only themselves. Gateway (`device`) credentials are never listed (a `device` caller gets an empty list, `tokens: null`): for those use `list_agents` (`credentials` count), `update_agent` (re-host or unhost revokes them) and `delete_agent`. It returns full token values: never print them.
-- `create_token` (admin; net-admin for `role=device`): Optional: `label`, `role` (`admin`, `net-admin`, `read-only` or `device`; default `read-only`), `expires_at` (RFC3339). `role=device` needs `tunnel_token`, optional `agent_id`. Returns `new_token`: save it to a 0600 file, never print it.
+- `user_list_tokens`: tokens with role, expiry, revocation, fences and tunnel scope. An admin token sees all; `net-admin`, `mail-manager` and `read-only` see only themselves. Gateway (`device`) credentials are never listed (a `device` caller gets an empty list, `tokens: null`): for those use `list_agents` (`credentials` count), `update_agent` (re-host or unhost revokes them) and `delete_agent`. It returns full token values: never print them.
+- `create_token` (admin; net-admin for `role=device`): Optional: `label`, `role` (`admin`, `net-admin`, `mail-manager`, `read-only` or `device`; default `read-only`), `expires_at` (RFC3339). `role=device` needs `tunnel_token`, optional `agent_id`. Returns `new_token`: save it to a 0600 file, never print it.
 - `update_token`: params `target_token`. Optional: `label`, `role`, `expires_at` (RFC3339 or `never`)
 - `revoke_token` / `unrevoke_token` / `delete_token`: params `target_token`. Your own active token and the last admin token cannot be revoked or deleted.
 - `add_geo_fence` / `remove_geo_fence`: params `target_token`, `country` (ISO 3166-1 alpha-2)
 - `add_ip_fence` / `remove_ip_fence`: params `target_token`, `cidr`
 - `add_token_tunnel` / `remove_token_tunnel`: limit a token to some tunnels. Params: `target_token`, `tunnel_token`
 
-The token check (`auth`) returns the token's `role`. To rotate: create the new token first, then revoke the old one. For an agent: `net-admin`, 7 to 30 day expiry, IP fence where possible. Redeeming a recovery code revokes every token on the account and issues one new admin token.
+The token check (`auth`) returns the token's `role`. To rotate: create the new token first, then revoke the old one. For an agent: `net-admin` (`mail-manager` for one that only handles dxmail), 7 to 30 day expiry, IP fence where possible. Redeeming a recovery code revokes every token on the account and issues one new admin token.
 
 ## Agents
 
