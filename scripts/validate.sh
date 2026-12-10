@@ -645,6 +645,24 @@ if git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     fail "tracked scripts not executable in the git index (git update-index --chmod=+x <path>):"
     printf '%s\n' "$bad_modes" | sed 's/^/      /'
   fi
+
+  # core.fileMode=false hides a lost exec bit from `git status` (so from
+  # build-check and clawhub-check too) and stages a new script as 100644. It is
+  # only right on a filesystem that cannot hold the bit (Windows, some mounts);
+  # anywhere else it must be true. The probe runs inside the checkout, because
+  # that is the filesystem git writes to.
+  if [[ "$(git -C "$REPO_ROOT" config --bool core.fileMode || true)" == "false" ]]; then
+    probe="$(mktemp "$REPO_ROOT/.filemode-probe.XXXXXX")"
+    chmod +x "$probe" 2>/dev/null || true
+    if [[ -x "$probe" ]] && chmod -x "$probe" 2>/dev/null && [[ ! -x "$probe" ]]; then
+      fail "core.fileMode=false on a filesystem that keeps the exec bit: run 'git config core.fileMode true' (check first that 'git -c core.fileMode=true status' is clean)"
+    else
+      printf "  \033[33m!\033[0m core.fileMode=false: this filesystem does not keep the exec bit, so only the index check above guards it\n"
+    fi
+    rm -f "$probe"
+  else
+    pass "core.fileMode is on: git status shows a lost exec bit"
+  fi
 else
   printf "  \033[33m!\033[0m git index mode check skipped: not a git checkout\n"
 fi
