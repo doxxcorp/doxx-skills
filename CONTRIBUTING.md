@@ -136,9 +136,14 @@ make test       # Code Mode script tests against a fake API (offline)
 - `VERSION` matches plugin.json, marketplace.json, every OpenClaw frontmatter and the ClawHub bundle, and `CHANGELOG.md` has an entry for it
 - No em dashes in `src/`, `api/`, the build scripts and the docs; no "VPN" in `src/` and `api/` except quoted user wording
 - Code Mode scripts pass `bash -n` and `tests/run.sh` (which also checks, through a `curl` shim, that no token or `tunnel_token` is ever in a curl command line), and every shell script in the repo passes `shellcheck -x` (when installed)
-- Every tracked script that is run directly is mode `100755` in the git index. With
-  `core.fileMode=false` a new script is staged as `100644`: fix it with
-  `git update-index --chmod=+x <path>` for the source and its generated copies
+- Every tracked script that is run directly is mode `100755` in the git index
+- `core.fileMode` is not `false` on a filesystem that keeps the exec bit. With
+  `core.fileMode=false`, `git status` (and so `make build-check`) never shows a lost
+  exec bit, and a new script is staged as `100644`. Fix the checkout with
+  `git config core.fileMode true` after `git -c core.fileMode=true status` shows
+  nothing unexpected. Where the filesystem cannot keep the bit (Windows), the check
+  only warns: set the mode in the index with `git update-index --chmod=+x <path>`
+  for the source and its generated copies
 
 ## Submitting a PR
 
