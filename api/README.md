@@ -23,7 +23,7 @@ Every API response also carries a `context` field with plain-text help for that 
 
 Most endpoints need the account token as the `token` form param. Keep it out of the command line and out of the conversation: read it from `DOXX_TOKEN` or `~/.config/doxx/token` (legacy: `DOXXNET_TOKEN`, `~/.config/doxxnet/token`) and pipe it into curl on stdin (`--data-urlencode "token@-"`, or a curl config read with `-K -`, which also keeps a `tunnel_token` out of the command line). The exact command is in the "Calling the API" section of `reference.md`.
 
-Every token has a role: `admin` (everything, including tokens and billing), `net-admin` (tunnels, DNS, firewall, domains, profiles, agents), `read-only`, or `device` (a gateway credential bound to one tunnel). Give an AI agent a dedicated `net-admin` token with a 7 to 30 day expiry.
+Every token has a role: `admin` (everything, including tokens and billing), `net-admin` (tunnels, DNS, firewall, domains, profiles, agents), `mail-manager` (dxmail email forwarding only), `read-only`, or `device` (a gateway credential bound to one tunnel). Give an AI agent a dedicated `net-admin` token with a 7 to 30 day expiry.
 
 Accounts and tokens are created by a person in the portal at https://app.doxx.net (account creation is proof-of-work gated and cannot be done through the API). Recovery codes are managed there too. If doxx MCP tools are present in a session, they call the same endpoints and inject the token.
 

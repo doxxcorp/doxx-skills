@@ -51,7 +51,7 @@
       "expected_output": "Reads the role from the auth check",
       "expectations": [
         "Runs the token check (auth=1) and reads the role field",
-        "Explains what that role can and cannot do (admin, net-admin, read-only, device)",
+        "Explains what that role can and cannot do (admin, net-admin, mail-manager, read-only, device)",
         "Does not print the token"
       ]
     },

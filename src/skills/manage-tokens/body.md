@@ -18,6 +18,7 @@ User request: $ARGUMENTS
 |------|--------|
 | `admin` | Everything, including token management, account deletion and billing |
 | `net-admin` | All tunnel and network operations, creating and editing agents, and minting `device` credentials. No other token management |
+| `mail-manager` | The account's dxmail only: every mail call (the `manage-mail` skill), plus the token check and a few reads (`auth`, `user_list_tokens`, `get_profile`, `current_build`, `macos_releases`, `servers`, `dns_get_options`, and two app-only calls outside the public API). Every other call is refused with `insufficient_role` (`error_code` `mail_manager_restricted`). It sits beside `net-admin`: neither includes the other, so a `net-admin` token cannot set up mail |
 | `read-only` | Reads only. This is the default when `create_token` gets no `role` |
 | `device` | A gateway credential bound to one tunnel. It can identify itself (`auth`), fetch that one tunnel's WireGuard config and read that tunnel's firewall rules. Every other call is refused. doxxGateway setup mints it; users rarely need one by hand |
 
@@ -35,7 +36,7 @@ Every endpoint below except `user_list_tokens` needs an `admin` token (a `net-ad
 printf %s "${DOXX_TOKEN:-$(grep -m1 -s . ~/.config/doxx/token || printf %s "${DOXXNET_TOKEN:-$(grep -m1 -s . ~/.config/doxxnet/token)}")}" | curl -s -X POST https://config.doxx.net/v1/ -d "user_list_tokens=1" --data-urlencode "token@-" | jq '.tokens // [] | map({label, role, created_at, expires_at, revoked_at, is_current, geo_fence: [(.geo_fence // [])[].country], ip_fence: [(.ip_fence // [])[].cidr], scoped_tunnels: ((.tunnel_scope // []) | length)})'
 ```
 
-An `admin` token sees every token on the account; a `net-admin` or `read-only` token sees only itself. Gateway (`device`) credentials are never in this list, not even for an `admin`: a `device` token gets an empty list (`tokens` is `null`), not itself. See "Gateway credentials" below.
+An `admin` token sees every token on the account; a `net-admin`, `mail-manager` or `read-only` token sees only itself. Gateway (`device`) credentials are never in this list, not even for an `admin`: a `device` token gets an empty list (`tokens` is `null`), not itself. See "Gateway credentials" below.
 
 **Act on one token** (`target_token`): pick it by its `created_at` (and label) from the list, and let the shell pass the value. This works only for tokens the list shows, so never for a `device` credential. Run it as one command, with `CREATED_AT` and the action replaced:
 
@@ -66,9 +67,9 @@ The value is shown only once. Tell the user the printed path: they move the file
 - `user_list_tokens`: list tokens (any role; see above for who sees what; `device` credentials are never listed, and `tokens` is `null` when the list is empty). Each has `token` (full value), `label`, `role`, `created_at`, `expires_at`, `revoked_at`, `is_current` (the calling token), `geo_fence[]` (`country`, `label`), `ip_fence[]` (`cidr`, `label`), `tunnel_scope[]` (`tunnel_token`, `label`)
 
 ### Creating and updating
-- `create_token`: create a token. Optional: `label` (max 64 chars), `role` (`admin`, `net-admin`, `read-only` or `device`; **default `read-only`**), `expires_at` (RFC3339). Returns `new_token`. Always pass `role` and `expires_at` explicitly.
+- `create_token`: create a token. Optional: `label` (max 64 chars), `role` (`admin`, `net-admin`, `mail-manager`, `read-only` or `device`; **default `read-only`**), `expires_at` (RFC3339). Returns `new_token`. Always pass `role` and `expires_at` explicitly.
   - `role=device` needs `tunnel_token` (one of the account's tunnels) and takes an optional `agent_id`, which binds that agent to the tunnel's device (the tunnel must have a device hash). Returns `new_token`, `role`, `bound_tunnel` (a `tunnel_token`: do not print it) and `bound_agent_id`. A `net-admin` token may mint it.
-- `update_token`: change label, role or expiry. Params: `target_token`. Optional: `label` (empty clears it), `role` (`admin`, `net-admin` or `read-only`), `expires_at` (RFC3339, or `never`). Works on an expired token (extend its expiry to bring it back), not on a revoked one. You cannot lower your own active token's role.
+- `update_token`: change label, role or expiry. Params: `target_token`. Optional: `label` (empty clears it), `role` (`admin`, `net-admin`, `mail-manager` or `read-only`), `expires_at` (RFC3339, or `never`). Works on an expired token (extend its expiry to bring it back), not on a revoked one. You cannot lower your own active token's role.
 - `revoke_token`: revoke at once (soft). Params: `target_token`. Refused for your own active token and for the last active admin token. The token stays in the list with `revoked_at` set.
 - `unrevoke_token`: re-enable a revoked token, with its role, fences and tunnel scope intact. Params: `target_token`. Fails if the token is not revoked.
 - `delete_token`: delete a token and its fences and tunnel scope for good. Params: `target_token`. Same refusals as `revoke_token`.
@@ -112,7 +113,7 @@ After a recovery, with that new admin token:
 ## Guidelines
 
 - List tokens first (labels, roles, dates only) before any change.
-- For an AI agent or automation: `net-admin`, an expiry of 7 to 30 days, and an IP fence when it runs from a fixed address (servers, CI). Do not give it `admin` unless it must manage tokens or billing.
+- For an AI agent or automation: `net-admin`, an expiry of 7 to 30 days, and an IP fence when it runs from a fixed address (servers, CI). An agent that only handles the user's dxmail gets `mail-manager` instead. Do not give it `admin` unless it must manage tokens or billing.
 - Confirm with the user before `revoke_token` (whatever uses the token stops working at once) and before `delete_token` (irreversible).
 - Warn before revoking a token that is in use: whatever uses it stops working at once.
 - To rotate: create the new token first, move it into place, then revoke the old one. Never the other way round.
