@@ -687,13 +687,16 @@ if have shellcheck; then
     sc_count=$((sc_count + 1))
     # Run from the repo root so `source-path=SCRIPTDIR` directives resolve the
     # same way here and in CI.
-    if ! (cd "$REPO_ROOT" && shellcheck -x "$rel" >/dev/null 2>&1); then
+    if ! sc_out="$(cd "$REPO_ROOT" && shellcheck -x -f gcc "$rel" 2>&1)"; then
       fail "$rel: shellcheck (run: shellcheck -x $rel)"
+      # Show the findings, so a CI log names the SC codes (shellcheck releases
+      # add checks: a runner can be on a newer one than the laptop).
+      printf '%s\n' "$sc_out" | sed 's/^/      /'
       sc_bad=$((sc_bad + 1))
     fi
   done < <(find "$REPO_ROOT/scripts" "$REPO_ROOT/tests" "$REPO_ROOT/clawhub/scripts" "$REPO_ROOT/src" "${GENERATED_DIRS[@]}" -type f -name '*.sh' -print0 2>/dev/null)
   if [[ $sc_bad -eq 0 ]]; then
-    pass "shellcheck -x clean on $sc_count shell files"
+    pass "shellcheck $(shellcheck --version | sed -n 's/^version: //p') -x clean on $sc_count shell files"
   fi
 else
   missing_tool shellcheck "shellcheck"
