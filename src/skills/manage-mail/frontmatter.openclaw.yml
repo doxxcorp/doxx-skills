@@ -1,5 +1,5 @@
 name: manage-mail
-description: "Manage doxx.net mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, pausing, blocked tags, replies, stats"
+description: "Manage doxx.net mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, wrong verdicts, pausing, blocked tags, replies, stats"
 version: {{version}}
 homepage: https://github.com/doxxcorp/doxx-skills
 user-invocable: false

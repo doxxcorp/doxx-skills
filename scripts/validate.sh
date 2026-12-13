@@ -255,7 +255,10 @@ fi
 # "does not call ..." line. The list holds SHA-256 prefixes, not the names, so
 # this file does not name them either. Every snake_case word in the public
 # text is hashed and compared.
-HIDDEN_EP_HASHES="be3c2ab9f7365f0b 9bc9d13b1a10a35b 73a822c49f0551a7 99b8bbf58faee615 f39a3a12754fcba9 966d65c82b205273 2b849e2bb0d71673 3a3bc3fe8cf5df43 889135db2b14f0a5 b3a974e3a1ac1f5d"
+# Two app calls that the manifest itself names in the mail-manager role text
+# are not on the list: naming them is fine (Barrett, doxx-skills PR 6 review,
+# 2026-12-10); the skills still do not call them.
+HIDDEN_EP_HASHES="be3c2ab9f7365f0b 9bc9d13b1a10a35b 73a822c49f0551a7 f39a3a12754fcba9 2b849e2bb0d71673 3a3bc3fe8cf5df43 889135db2b14f0a5 b3a974e3a1ac1f5d"
 hidden_hits="$(cd "$REPO_ROOT" && python3 - "$HIDDEN_EP_HASHES" "${PUBLIC_TEXT[@]}" <<'PY'
 import hashlib, os, re, sys
 hashes = set(sys.argv[1].split())

@@ -365,7 +365,7 @@ Cloud servers (Linux virtual machines on doxx.net) need the cloud server add-on,
 
 ## Mail
 
-dxmail forwards mail to the user's real inbox: a name on dxmail.ai and dxmail.si, names on the user's own domains, filtering of unwanted mail, and replies sent as that name. It is not a mailbox. Setting it up needs an active paid plan (`plan_required` otherwise) and a `mail-manager` (or `admin`) token: a `net-admin` token cannot set up mail. Everything about it, from `mail_catalog` and `mail_status` through `mail_setup`, inboxes, own domains and relay delivery, to pausing and removing names: the `manage-mail` skill.
+dxmail forwards mail to the user's real inbox: a name on dx.email (names issued earlier also keep their dxmail.ai and dxmail.si addresses), names on the user's own domains, filtering of unwanted mail, corrections of a wrong verdict, and replies sent as that name. It is not a mailbox. Setting it up needs an active paid plan (`plan_required` otherwise) and a `mail-manager` (or `admin`) token: a `net-admin` token cannot set up mail. Everything about it, from `mail_catalog` and `mail_status` through `mail_setup`, inboxes, own domains and relay delivery, to pausing and removing names: the `manage-mail` skill.
 
 ## Account
 
