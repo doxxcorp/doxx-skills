@@ -123,7 +123,7 @@ for skill_dir in "$SKILLS_DIR"/*/; do
   fi
 
   # Check starts with ---
-  if head -1 "$skill_md" | grep -q '^---$'; then
+  if grep -q '^---$' <<< "$(head -1 "$skill_md")"; then
     pass "$skill_name: has frontmatter"
   else
     fail "$skill_name: missing frontmatter (must start with ---)"
@@ -337,7 +337,7 @@ if [[ -d "$OPENCLAW_DIR" ]]; then
     fi
 
     # Check starts with ---
-    if head -1 "$skill_md" | grep -q '^---$'; then
+    if grep -q '^---$' <<< "$(head -1 "$skill_md")"; then
       pass "openclaw/$skill_name: has frontmatter"
     else
       fail "openclaw/$skill_name: missing frontmatter (must start with ---)"
@@ -444,7 +444,7 @@ if [[ -d "$CODEX_DIR" ]]; then
     pass "codex/$skill_name: AGENTS.md exists"
 
     # Check AGENTS.md has no frontmatter (should NOT start with ---)
-    if head -1 "$agents_md" | grep -q '^---$'; then
+    if grep -q '^---$' <<< "$(head -1 "$agents_md")"; then
       fail "codex/$skill_name: AGENTS.md should not have YAML frontmatter"
     else
       pass "codex/$skill_name: no frontmatter (correct)"
