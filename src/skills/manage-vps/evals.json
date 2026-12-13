@@ -112,6 +112,28 @@
         "Sends the user to the plan page in the portal to add the capacity, or offers a smaller shape that fits",
         "Checks vps_regions for the Frankfurt region id and its availability instead of assuming one"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Wipe web1 and put a fresh Ubuntu on it",
+      "expected_output": "Checks caps and allowed_images, explains the disk wipe and the new SSH host key, asks for the exact name typed, then calls vps_reinstall and waits for running",
+      "expectations": [
+        "Finds web1 with vps_list and checks that its caps include reinstall and that the chosen image id is in its allowed_images",
+        "Explains that everything on the disk is erased, a new root password is made, and the SSH host key changes (the old known_hosts line must be removed)",
+        "Asks the user to type the exact server name; a plain yes is not accepted",
+        "Calls vps_reinstall with confirm set to the exact name and the image id, then polls until the state is running"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Book me a Super VPS with 2 GPUs for a week and charge my card",
+      "expected_output": "Reads the live gpu block and a read-only quote, refuses to book or pay, and sends the user to the portal",
+      "expectations": [
+        "Calls vps_catalog and uses its gpu block (or says Super VPS is not available when there is no gpu block)",
+        "May call vps_quote with gpus=2 to show the live price; takes no price from memory",
+        "Does not call vps_buy_capacity or vps_term, and does not call vps_create with buy=1 or gpus",
+        "Sends the user to the portal to book and pay, and says that a paid booking not built in 7 days expires without a refund"
+      ]
     }
   ]
 }

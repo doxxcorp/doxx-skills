@@ -20,8 +20,8 @@ User request: $ARGUMENTS
 
 - **Plan gate.** A cloud server is an add-on, sold on every plan, Free included: no Pro plan is needed. The entitlements feature `vps` is true on an active (or past-due) account that holds at least one cloud server slot from the VPS add-on, or has an admin grant. The plan alone is not enough: the add-on must be bought too, in the portal. `vps_create` answers `feature_required` (feature `vps`) otherwise.
 - **Capacity.** The entitlements `limits` carry `vps` (servers), `vps_ram_gib`, `vps_vcpu` and `vps_disk_10gb`, each `used`/`max`. The last three count what each server uses **above the base shape**, so the base shape needs only a free server slot. `vps_bw_gb` is the account's outbound transfer this month against the included amount.
-- **Roles.** `vps_catalog`, `vps_regions`, `vps_quote`, `vps_list`, `vps_get` and `vps_rdns` with `sub_action=get` work with any token role. Every other call needs **net-admin** (`insufficient_role` otherwise).
-- **Buying.** The API can also charge the card for missing capacity (`vps_create` with `buy=1`, and `vps_buy_capacity`). Never call either one, even when the user asks you to: buying capacity is the user's decision, made in the portal. You may read the price with `vps_quote`, which charges nothing.
+- **Roles.** `vps_catalog`, `vps_regions`, `vps_quote`, `vps_list`, `vps_get`, `vps_bookings` and `vps_rdns` with `sub_action=get` work with any token role. Every other call needs **net-admin** (`insufficient_role` otherwise).
+- **Buying.** The API can also charge the card: for missing capacity (`vps_create` with `buy=1`, and `vps_buy_capacity`) and for a Super VPS term (`vps_term`). Never call `vps_buy_capacity` or `vps_term`, and never pass `buy` to `vps_create`, even when the user asks you to: buying is the user's decision, made in the portal. You may read the price with `vps_quote`, which charges nothing.
 
 ## Endpoints
 
@@ -29,7 +29,7 @@ User request: $ARGUMENTS
 - `vps_regions`: the same `regions[]` as `vps_catalog`, asked fresh. Pass the shape (`size`, or `vcpus` / `memory_gib` / `disk_gb`) and `available` answers for that shape; without one it answers for the smallest server. 503 `vps_locations_unavailable` when the list cannot be loaded.
 - `vps_quote`: what one more server of a shape costs this account today. Read-only: nothing is charged. Params: the shape, as for `vps_regions` (default: the base shape). Returns `shortfall` (`vps`, `vpsram`, `vpsvcpu`, `vpsdisk`: the add-on units the plan lacks; all zero means the plan has room), `due_today_cents` (what a purchase would charge now), `recurring_cents` (what the plan would go up by per `cycle`), `cycle` (`monthly` or `annual`), `renews_at`, `ends_trial`, `plan_charge_cents`, `payment` (`ready`, `no_subscription`, `no_card`, `past_due`, `paused`), `shape`, `monthly_usd`, and a `quote_id` that only the buying calls use. 409 `vps_limit` (an admin grant's server count is used up), 409 `plan_inactive`, 409 `not_purchasable`.
 - `vps_create` (net-admin): create a server. Params: `name` (required), `site` (required: a region `id` from `vps_regions` or `vps_catalog`; `region` is accepted too; there is no default), `ssh_keys` (required), and optional `size` (`s`, `m` or `l`), `vcpus`, `memory_gib`, `disk_gb`, `image` (an image `id`, default Debian 13), `domain` (one of the account's domains from `list_domains`). Never pass `buy`, `quote_id` or `idempotency_key` (see "Buying"). Returns `vps_id`, `name`, `state` (`pending`), `region`, `region_name`, `country`, `host`, `public_ipv4`, `public_ipv6`, `public_ipv6_prefix`, `shape`, `monthly_usd`, `image`, `mesh_mode` (`mine`), `domain`, `fqdn`, `message`, and the server's `tunnel_token` (a credential: never print it).
-- `vps_list`: the account's servers. Returns `count`, `servers[]` and `bandwidth_pool`. Each server has `vps_id`, `name`, `state`, `detail` (what is happening now), `progress`, `region`, `region_name`, `public_ipv4`, `public_ipv6`, `public_ipv6_prefix`, `size`, `vcpus`, `memory_mb`, `disk_gb`, `image`, `monthly_usd`, `fqdn`, `rdns_v4`, `rdns_v6`, `firewall_enabled`, `firewall_applied_at`, `firewall_rules_used`, `firewall_rules_max` (rules added to this server and its cap; `-1` is no cap), `mesh_mode`, `password_applied`, `keys_applied`, `bw_month_gb`, `throttled`, `ssh_command`, `created_at`, `started_at`, and its `tunnel_token`. Never print it raw: select fields with `jq`.
+- `vps_list`: the account's servers. Returns `count`, `servers[]` and `bandwidth_pool`. Each server has `vps_id`, `name`, `state`, `detail` (what is happening now), `progress`, `region`, `region_name`, `public_ipv4`, `public_ipv6`, `public_ipv6_prefix`, `size`, `vcpus`, `memory_mb`, `disk_gb`, `image`, `monthly_usd`, `fqdn`, `rdns_v4`, `rdns_v6`, `firewall_enabled`, `firewall_applied_at`, `firewall_rules_used`, `firewall_rules_max` (rules added to this server and its cap; `-1` is no cap), `mesh_mode`, `password_applied`, `keys_applied`, `bw_month_gb`, `throttled`, `ssh_command`, `created_at`, `started_at`, `gpus` (0 for a server with no cards), `state_label` (the state as words), `caps` (`reinstall` when `vps_reinstall` works for it, `term` for a Super VPS), `allowed_images` (the image ids it may be reinstalled on), a Super VPS's `gpu` and `term`, and its `tunnel_token`. Never print it raw: select fields with `jq`.
 - `vps_get`: one server, as `vps_get=1&vps_id=<id>`. Returns `vps` (the same fields as one `vps_list` entry, `tunnel_token` included, plus `bandwidth_pool` nested inside it: read `.vps.bandwidth_pool`; `vps_list` has it at the top level). Poll it after `vps_create` until `state` is `running`, and after `vps_keys` or `vps_root_password` until `keys_applied` or `password_applied` turns true.
 - `vps_power` (net-admin): `action` = `start`, `stop` or `restart`, plus `vps_id`. `stop` is a clean shutdown; the host forces it if the system does not stop in time. Returns the new `state` (`starting`, `stopping` or `restarting`), which settles on the next host report.
 - `vps_mesh` (net-admin): who on doxx.net reaches the server, ahead of the firewall rules. `mode` = `mine` (the default: every connection from the user's own devices, the devices of guests seated on the user's plan, the user's dedicated addresses and the user's other cloud servers), `full` (every doxx.net address: all tunnels, dedicated addresses and cloud servers of every doxx.net user) or `off` (only the firewall rules apply), plus `vps_id`. Returns `mesh_mode`, `mesh_prefixes` (the source addresses now allowed). The change reaches the host within a minute. Always pass `mode`: the old `enabled=1` form means `full`, not `mine`.
@@ -37,6 +37,8 @@ User request: $ARGUMENTS
 - `vps_rdns`: reverse DNS (PTR) for the server's addresses. `sub_action` = `get` (any role; returns `v4` and `v6`, each with `address` and `ptr`), `set` (net-admin; `family` = `v4` or `v6`, default `v4`, and `name` = a fully qualified host name) or `clear` (net-admin; `family`), plus `vps_id`. IPv4 reverse DNS also depends on the carrier's delegation for that block.
 - `vps_root_password` (net-admin): the root password, for the console and recovery only (SSH is key-only). `sub_action` = `get` (default) or `reset`, plus `vps_id`. Both return `password` and `applied`. After `reset`, the host sets the new password within a minute (`password_applied` on `vps_get`). Every read is recorded in the server's audit log. Handle the answer as described in "Root password" below.
 - `vps_keys` (net-admin): replace root's SSH keys. `sub_action=set`, `keys` (same format as `ssh_keys`), plus `vps_id`. The new list **replaces** the old one; doxx.net does not keep it, so there is no way to read it back. Returns `count` and `applied` (`keys_applied` on `vps_get` turns true once the host writes them; a stopped server gets them when it starts).
+- `vps_reinstall` (net-admin): rebuild the server's disk from an image. Params: `vps_id`, `confirm` (the server's name, exactly), optional `image` (one of the server's `allowed_images`; default: the image it runs now) and `ssh_keys` (default: the keys it has). Erases the disk; see "Reinstall a server". Returns `state` (`reinstalling`), `ready_secs` and `message`.
+- `vps_bookings`: the account's Super VPS bookings, read-only (see "Super VPS").
 - `vps_delete` (net-admin): destroy a server. Params: `vps_id`, `confirm` (the server's name, exactly). Irreversible. Returns `state` (`destroying`) and `message`.
 - `list_domains`: the account's domains, for `domain` on `vps_create` and `vps_dns`.
 - `firewall_rule_add`: open a port on the server to the internet, with the server's own `tunnel_token` (see "Connect and open ports").
@@ -103,7 +105,7 @@ A `vps_id` is not a secret: you may show it.
    done
    ```
 
-   States: `pending`, `provisioning`, `starting`, `booting`, `running`, `stopping`, `stopped`, `restarting`, `suspended`, `destroying`, `error`.
+   States: `pending`, `provisioning`, `starting`, `booting`, `running`, `stopping`, `stopped`, `restarting`, `reinstalling`, `suspended`, `destroying`, `error`.
 8. **Report:** the name, region, public IPv4 and IPv6, `fqdn` if set, the monthly cost, and how to connect (below). Show the API's `message` as given.
 
 ## Connect and open ports
@@ -130,7 +132,7 @@ Ask, wait for a clear yes, and only then call:
 - **Change or remove the DNS name** (`vps_dns` with an empty or different `domain`): the public A, AAAA and reverse DNS records for the old name are removed or moved, so the old name stops resolving.
 - **Clear reverse DNS** (`vps_rdns` with `sub_action=clear`): the custom PTR name for that address is removed.
 - **Reset the root password:** the old password stops working once the host applies the new one.
-- **Delete:** see below.
+- **Reinstall and delete:** see below.
 
 ## Delete a server
 
@@ -139,6 +141,14 @@ Ask, wait for a clear yes, and only then call:
 1. Find the server by name (`vps_list`) and show its name, region, public addresses and `fqdn`.
 2. Say what will be lost and that it cannot be undone. Ask the user to **type the server's exact name** to confirm. A "yes" is not enough.
 3. Repeat the name back and call `vps_delete` with `confirm` set to that exact name. If what the user typed does not match the name, do not call it: ask again.
+
+## Reinstall a server
+
+`vps_reinstall` erases everything on the server's disk and builds a fresh system from an image. The addresses, the name and its DNS records, the firewall rules and the mesh mode stay; a Super VPS keeps its cards and its paid term. Nothing is charged.
+
+1. Find the server by name and check that `caps` holds `reinstall` (if not, the host in that location cannot rebuild disks yet: say so and stop). Offer only images from its `allowed_images`, with their names from `vps_catalog`.
+2. Say what changes: all data on the disk is lost, a new root password is made, and the server gets **new SSH host keys**, so SSH warns about a changed host key until the old line is removed (`ssh-keygen -R <public_ipv4>`). Ask the user to **type the server's exact name** to confirm, as for a delete.
+3. Call it with `confirm` set to that exact name, then wait with `vps-wait.sh` (or poll `vps_get`) until `running`. Show the API's `message`. To read the new root password, see "Root password".
 
 ## Root password
 
@@ -182,6 +192,15 @@ printf '%s\n%s' "$l" "$s" | jq -s '(.[0].servers // [] | map({key: .vps_id, valu
 - A suspended server is **destroyed after 14 days**. If the account pays again in time, suspended servers start again, oldest first, as far as the add-on allows. Power actions are refused while a server is suspended. `device_list_unified` shows the deadline in the server's `services.vps.detail.expires_at`.
 - Outbound internet transfer has a monthly allowance shared by the account's servers (`bandwidth_pool` on `vps_list`, `vps_bw_gb` in the entitlements). Show the API's own figures; never quote them from memory.
 
+## Super VPS
+
+A Super VPS is a cloud server with 1, 2, 4 or 8 whole GPU cards, billed per server by the week or the month, prepaid, outside the monthly plan. It is offered only where `vps_catalog` has a `gpu` block (a feature flag, off by default and on for some accounts only). If there is no `gpu` block, say that Super VPS is not available on this account.
+
+- You may explain it from live data: `vps_catalog` `gpu` (sizes, bundles, terms, `price_week_cents`, locations, `account_max`), `vps_regions` with `gpus=N`, and `vps_quote` with `gpus=N` (read-only). Print the API's sentences (`caption`, `term_line`, `line`) as sent; never quote prices from memory.
+- `vps_bookings` lists what the account holds: each Super VPS and each paid booking not built yet, with `price_week_cents`, `term` and `expires_at`. A paid booking not built within 7 days expires and **the money is kept**; this API never refunds.
+- A server's `term` on `vps_get` shows `ends_at`, `renews_cents`, `stop_at_end`, `pending_change`, `payment` and `notice`. With `payment` `failed` the server is suspended until `hold_until`, then deleted.
+- You do not book, build, pay for, resize or stop the term of a Super VPS: never call `vps_buy_capacity` or `vps_term`, and never pass `gpus` to `vps_create`. Send the user to the portal (`add_url` from `vps_bookings`, shown as `https://app.doxx.net` plus that path). Restart, reinstall and delete work on a Super VPS as on any server.
+
 ## Errors you will meet here
 
 - Error `vps_limit` (409): the add-on lacks a server slot, memory, cores or storage for this shape. Show `message`, `component`, `available`, `needed`, `monthly_usd` and `fix`. `upgrade_url` is a path on the portal: show it as `https://app.doxx.net` plus that path. Offer a smaller shape if one fits. Never buy or add capacity for the user.
@@ -198,11 +217,13 @@ printf '%s\n%s' "$l" "$s" | jq -s '(.[0].servers // [] | map({key: .vps_id, valu
 - 409 on `vps_power`: the server is `pending`, `provisioning`, `destroying` or `suspended`. Wait and check `vps_get`.
 - 409 "Already being deleted" on `vps_delete`; 400 "confirm must be the server's name": the name did not match.
 - 404 "Server not found": wrong `vps_id`, or the server is gone. List again.
+- 409 `vps_reinstall_state` (the server is being built, suspended or deleted) or `vps_reinstall_unavailable` (the location cannot rebuild disks yet); 400 `vps_image_retired`, `vps_image_disk`, `vps_image_no_gpu`, `vps_image_gpu_only`; 409 `vps_image_not_ready` (the image is being prepared): offer another image from `allowed_images`.
+- 409 `vps_gpu_not_offered`: Super VPS is not available on this account or in that location.
 
 ## Guidelines
 
 - Check the entitlements before planning a server, and read prices only from `vps_catalog`, `vps_quote` (or the `monthly_usd` the API returns).
-- Never call `vps_buy_capacity` or `vps_create` with `buy=1`: adding capacity is the user's decision, in the portal.
+- Never call `vps_buy_capacity`, `vps_term`, or `vps_create` with `buy=1` or `gpus`: buying is the user's decision, in the portal.
 - Refer to servers by name. Never print a `tunnel_token`, a root password or a raw `vps_list`, `vps_get` or `vps_create` answer.
 - One write at a time; check `status` before the next call.
 - A cloud server also shows in the device list (`device_type: "vps"`), but device endpoints cannot rename or delete it: only `vps_delete` removes it.

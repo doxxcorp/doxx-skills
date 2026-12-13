@@ -369,7 +369,7 @@ Cloud servers (Linux virtual machines on doxx.net) need the cloud server add-on,
 
 ## Mail
 
-dxmail forwards mail to the user's real inbox: a name on dxmail.ai and dxmail.si, names on the user's own domains, filtering of unwanted mail, and replies sent as that name. It is not a mailbox. Setting it up needs an active paid plan (`plan_required` otherwise) and a `mail-manager` (or `admin`) token: a `net-admin` token cannot set up mail. Everything about it, from `mail_catalog` and `mail_status` through `mail_setup`, inboxes, own domains and relay delivery, to pausing and removing names: the `manage-mail` skill.
+dxmail forwards mail to the user's real inbox: a name on dx.email (names issued earlier also keep their dxmail.ai and dxmail.si addresses), names on the user's own domains, filtering of unwanted mail, corrections of a wrong verdict, and replies sent as that name. It is not a mailbox. Setting it up needs an active paid plan (`plan_required` otherwise) and a `mail-manager` (or `admin`) token: a `net-admin` token cannot set up mail. Everything about it, from `mail_catalog` and `mail_status` through `mail_setup`, inboxes, own domains and relay delivery, to pausing and removing names: the `manage-mail` skill.
 
 ## Account
 
@@ -466,7 +466,7 @@ full endpoint snapshot (the live schema at https://config.doxx.net/ still wins o
 - `references/manage-dns-blocking.md`: Manage doxx.net DNS blocking: blocklists, whitelist/blacklist domains, pause blocking, custom rules, blocklist stats, Secure DNS, cross-tunnel DNS views
 - `references/manage-domains.md`: Manage doxx.net domains: register, DNS records, TLS certificates, import external domains
 - `references/manage-firewall.md`: Manage doxx.net firewall rules: open ports, port forwards, link tunnels for mesh networking, manage access rules
-- `references/manage-mail.md`: Manage doxx.net mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, pausing, blocked tags, replies, stats
+- `references/manage-mail.md`: Manage doxx.net mail forwarding (dxmail): your name, inboxes, your own domains and relay delivery, filters, wrong verdicts, pausing, blocked tags, replies, stats
 - `references/manage-tokens.md`: Manage doxx.net auth tokens: create, revoke, update roles, device tokens bound to a tunnel or agent, geo/IP fences, and tunnel scoping
 - `references/manage-tunnels.md`: Manage doxx.net tunnels: create, update, move, delete devices and get WireGuard configs
 - `references/manage-vps.md`: Manage doxx.net cloud servers (VPS): catalog and live prices, create, power, mesh access, DNS and reverse DNS, root password, SSH keys, delete

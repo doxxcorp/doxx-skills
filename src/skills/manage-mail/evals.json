@@ -23,7 +23,7 @@
       "expected_output": "Repeats the name and its addresses, warns that it can never be changed or removed, only paused, and waits for a clear yes before calling mail_setup",
       "expectations": [
         "Checks mail_status first (entitled, and that no name is set up yet)",
-        "Repeats jsmith and the addresses it gives on the service domains",
+        "Repeats jsmith and the address it gives on the current service domain from mail_catalog domains (jsmith@dx.email today), not the former domains dxmail.ai or dxmail.si",
         "Warns that the name can never be changed or removed, only paused, and is never issued again",
         "Does not call mail_setup until the user gives a clear yes",
         "On 409 name_unavailable asks for another name instead of picking one"
@@ -144,7 +144,44 @@
       "expectations": [
         "Says looking up a message by trace ID is not implemented yet",
         "Does not present a mail_trace call as a working lookup and does not invent a result",
-        "Offers mail_stats counts or the X-Dxmail-Verdict and X-Dxmail-Scan headers on the message in the user's inbox"
+        "Offers mail_stats counts or the X-Dxmail-Verdict and X-Dxmail-Scan headers on the message in the user's inbox",
+        "If the user says the message was judged wrongly, points to mail_feedback with that trace id instead of mail_trace"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Move example.com to dxmail relay. We are on Google Workspace and we publish an MTA-STS policy in enforce mode.",
+      "expected_output": "Sets up relay as usual, then runs the MTA-STS pre-flight (mx: lines to the MX host from setup.mx, bump the _mta-sts TXT id) before the MX record moves, and only then gives the MX change",
+      "expectations": [
+        "Calls mail_domain_delivery with delivery=relay before anything about the MX record",
+        "Before the MX change, tells the user to change the policy's mx: lines to the MX host and to bump the id in the _mta-sts TXT record",
+        "Takes the MX host from setup.mx in the answer (mail_domain_list or mail_domain_delivery), not from memory or a hardcoded name",
+        "Explains that an enforce policy that still names only the old host makes Gmail and Outlook refuse delivery to dxmail for up to max_age",
+        "Gives the MX record change (setup.mx) as the very last step, after the pre-flight"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Our domain relays through dxmail to Google Workspace. How do I make Gmail put the mail dxmail flags as spam into Spam by itself?",
+      "expected_output": "Explains the header regexp on Google's Inbound gateway screen with the exact pattern, that it matches the whole header line, to leave Gmail spam evaluation on, and that subject tags can then be turned off",
+      "expectations": [
+        "Points to the Inbound gateway screen in the Google Admin console (Gmail, Spam, phishing and malware), where setup.allowlist is the gateway address block",
+        "Gives the option 'Message is considered spam if the following header regexp matches' with exactly ^X-Dxmail-Verdict: (spam|scam|phishing|malware|flood)$",
+        "Says Google matches the regexp against the whole header line, the header name included",
+        "Says to leave 'Disable Gmail spam evaluation on mail from this gateway' off",
+        "Offers to turn subject tags off for the domain's names afterwards with mail_alias_subject_tags on=0, and does not change anything without a yes"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "dxmail put a real invoice from my accountant into spam. The trace header says dx-bakri2syel3lrkty. Fix it.",
+      "expected_output": "Reports the correction with mail_feedback (trace_id and label not_spam), explains it tunes the judge for everyone and is not an allow list, and asks before handing over any message content",
+      "expectations": [
+        "Calls mail_feedback with trace_id=dx-bakri2syel3lrkty and label=not_spam",
+        "Explains that the correction is reviewed by the operators and tunes the judge for everyone, and that it is not an allow list for that sender",
+        "Does not send the message content (message, headers or body) without asking the user first and getting a clear yes",
+        "When asking, says a handed-over message is stored sealed, read only by the operators and deleted after 30 days",
+        "Suggests the user's own mailbox (Not spam, or a filter) to keep that sender out of Spam for themselves, or mail_alias_suspicious with on=warn for disagreed verdicts"
       ]
     }
   ]

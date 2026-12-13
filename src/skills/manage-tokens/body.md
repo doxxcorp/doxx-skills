@@ -18,7 +18,7 @@ User request: $ARGUMENTS
 |------|--------|
 | `admin` | Everything, including token management, account deletion and billing |
 | `net-admin` | All tunnel and network operations, creating and editing agents, and minting `device` credentials. No other token management |
-| `mail-manager` | The account's dxmail only: every mail call (the `manage-mail` skill), plus the token check and a few reads (`auth`, `user_list_tokens`, `get_profile`, `current_build`, `macos_releases`, `servers`, `dns_get_options`, and two app-only calls outside the public API). Every other call is refused with `insufficient_role` (`error_code` `mail_manager_restricted`). It sits beside `net-admin`: neither includes the other, so a `net-admin` token cannot set up mail |
+| `mail-manager` | The account's dxmail only: every mail call (the `manage-mail` skill), plus the token check and a few reads (`auth`, `user_list_tokens`, `get_profile`, `current_build`, `macos_releases`, `servers`, `dns_get_options`, and the app calls `version_check` and `tos_status`, which these skills do not call). Every other call is refused with `insufficient_role` (`error_code` `mail_manager_restricted`); the refusal's `allowed` list is the full set, and its `message` names only the first four. It sits beside `net-admin`: neither includes the other, so a `net-admin` token cannot set up mail |
 | `read-only` | Reads only. This is the default when `create_token` gets no `role` |
 | `device` | A gateway credential bound to one tunnel. It can identify itself (`auth`), fetch that one tunnel's WireGuard config and read that tunnel's firewall rules. Every other call is refused. doxxGateway setup mints it; users rarely need one by hand |
 
