@@ -102,7 +102,7 @@ PORT="$(cat "$WORK/port")"
 
 # All fixture secrets start with SECRET; the account token is test-token.
 SECRETS_RE='SECRET\|test-token'
-no_secrets() { ! printf '%s' "$OUT" | grep -q "$SECRETS_RE"; }
+no_secrets() { ! grep -q "$SECRETS_RE" <<< "$OUT"; }
 # The leak detector: no fixture secret in any logged curl command line.
 argv_clean() { ! grep -q "$SECRETS_RE" "$ARGV_LOG"; }
 

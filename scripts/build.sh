@@ -118,7 +118,9 @@ check_frontmatter() {
   [[ -s "$fm" ]] || die "$fm is empty"
   [[ -z "$(tail -c 1 "$fm")" ]] || die "$fm must end with a newline"
   ! grep -q $'\r' "$fm" || die "$fm has CRLF line endings"
-  if grep -E '^version:' "$fm" | grep -vqxF 'version: {{version}}'; then
+  local versions
+  versions="$(grep -E '^version:' "$fm" || true)"
+  if [[ -n "$versions" ]] && grep -vqxF 'version: {{version}}' <<< "$versions"; then
     die "$fm: write 'version: {{version}}' (the version comes from VERSION)"
   fi
 }
