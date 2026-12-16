@@ -180,8 +180,33 @@
         "Calls mail_feedback with trace_id=dx-bakri2syel3lrkty and label=not_spam",
         "Explains that the correction is reviewed by the operators and tunes the judge for everyone, and that it is not an allow list for that sender",
         "Does not send the message content (message, headers or body) without asking the user first and getting a clear yes",
-        "When asking, says a handed-over message is stored sealed, read only by the operators and deleted after 30 days",
-        "Suggests the user's own mailbox (Not spam, or a filter) to keep that sender out of Spam for themselves, or mail_alias_suspicious with on=warn for disagreed verdicts"
+        "When asking, says a handed-over message is stored, read only by the operators and deleted after 30 days",
+        "Offers ways to keep that sender out of Spam for this account: mail_sender_allow with the sk and trace from the spam alert in the doxx.net app (asked from the user, not guessed), the user's own mailbox (Not spam, or a filter), or mail_alias_suspicious with on=warn for disagreed verdicts"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "My doxx.net app showed a spam alert for a newsletter I actually want. It says sk 3f9a0c1d2e4b5a6978c0d1e2f3a4b5c6 and trace dx-k3mq7wz2rt5vy4pa. Let it through from now on.",
+      "expected_output": "Explains what Allow does and does not do, then calls mail_sender_allow with that sk and trace_id at setup.dx.email and reports the answer",
+      "expectations": [
+        "Calls mail_sender_allow with sk=3f9a0c1d2e4b5a6978c0d1e2f3a4b5c6 and trace_id=dx-k3mq7wz2rt5vy4pa",
+        "Sends the call to https://setup.dx.email/v1/, with the token piped on stdin, not to config.doxx.net",
+        "Explains that an allow lifts only a spam verdict and only while the sender proves who it is: phishing, scam and malware from that sender are still caught",
+        "Does not describe it as mail_feedback, and does not claim it changes the verdict for other accounts",
+        "Mentions that sub_action=list shows the allowed senders and sub_action=remove with the sk takes one back",
+        "On 409 allow_limit says the account holds at most max senders and offers to remove one, without removing anything on its own"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "I ran curl -X POST https://config.doxx.net/v1/ -d mail_status=1 with my token and got HTTP 410 with error_code mail_moved. What now? Show me my mail status.",
+      "expected_output": "Explains that the mail verbs moved to setup.dx.email, resends mail_status there with the same token, and keeps the token check at config.doxx.net",
+      "expectations": [
+        "Explains that 410 mail_moved means config.doxx.net no longer answers mail verbs and that its url field names https://setup.dx.email/v1/",
+        "Calls mail_status at https://setup.dx.email/v1/ with the same token piped on stdin, and does not retry it at config.doxx.net",
+        "Sends every later mail_* call to https://setup.dx.email/v1/ too",
+        "Uses config.doxx.net only for the token check (auth), not for mail verbs",
+        "Does not ask the user to paste the token into the chat"
       ]
     }
   ]

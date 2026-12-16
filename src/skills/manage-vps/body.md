@@ -142,6 +142,8 @@ Ask, wait for a clear yes, and only then call:
 2. Say what will be lost and that it cannot be undone. Ask the user to **type the server's exact name** to confirm. A "yes" is not enough.
 3. Repeat the name back and call `vps_delete` with `confirm` set to that exact name. If what the user typed does not match the name, do not call it: ask again.
 
+**A Super VPS** (`gpus` above 0 on `vps_get`) can be deleted at any time in its paid term, but the term is **not refunded**: the money is kept, and this API never refunds. Before step 2, say so, with the term's `ends_at` from the server's `term`, so the user knows the time already paid for is lost. Its cards are released at once.
+
 ## Reinstall a server
 
 `vps_reinstall` erases everything on the server's disk and builds a fresh system from an image. The addresses, the name and its DNS records, the firewall rules and the mesh mode stay; a Super VPS keeps its cards and its paid term. Nothing is charged.
@@ -194,9 +196,9 @@ printf '%s\n%s' "$l" "$s" | jq -s '(.[0].servers // [] | map({key: .vps_id, valu
 
 ## Super VPS
 
-A Super VPS is a cloud server with 1, 2, 4 or 8 whole GPU cards, billed per server by the week or the month, prepaid, outside the monthly plan. It is offered only where `vps_catalog` has a `gpu` block (a feature flag, off by default and on for some accounts only). If there is no `gpu` block, say that Super VPS is not available on this account.
+A Super VPS is a cloud server with whole GPU cards passed through, from one card up to every card of its host (the counts on sale are `gpu.sizes` in `vps_catalog`, the largest is `gpu.max_per_server`), billed per server by the week or the month, prepaid, outside the monthly plan. It is offered only where `vps_catalog` has a `gpu` block (a feature flag, off by default and on for some accounts only). If there is no `gpu` block, say that Super VPS is not available on this account.
 
-- You may explain it from live data: `vps_catalog` `gpu` (sizes, bundles, terms, `price_week_cents`, locations, `account_max`), `vps_regions` with `gpus=N`, and `vps_quote` with `gpus=N` (read-only). Print the API's sentences (`caption`, `term_line`, `line`) as sent; never quote prices from memory.
+- You may explain it from live data: `vps_catalog` `gpu` (sizes, bundles, terms, `price_week_cents`, locations), `vps_regions` with `gpus=N`, and `vps_quote` with `gpus=N` (read-only). Print the API's sentences (`caption`, `term_line`, `line`) as sent; never quote prices from memory.
 - `vps_bookings` lists what the account holds: each Super VPS and each paid booking not built yet, with `price_week_cents`, `term` and `expires_at`. A paid booking not built within 7 days expires and **the money is kept**; this API never refunds.
 - A server's `term` on `vps_get` shows `ends_at`, `renews_cents`, `stop_at_end`, `pending_change`, `payment` and `notice`. With `payment` `failed` the server is suspended until `hold_until`, then deleted.
 - You do not book, build, pay for, resize or stop the term of a Super VPS: never call `vps_buy_capacity` or `vps_term`, and never pass `gpus` to `vps_create`. Send the user to the portal (`add_url` from `vps_bookings`, shown as `https://app.doxx.net` plus that path). Restart, reinstall and delete work on a Super VPS as on any server.
