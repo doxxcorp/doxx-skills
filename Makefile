@@ -30,7 +30,7 @@ clawhub-check: clawhub
 # match src/, then validation (which also runs the Code Mode tests).
 check: build-check clawhub-check validate
 
-# Network: compare api/reference.md with the live Config API manifest.
-# Offline: make api-drift MANIFEST=path/to/manifest.json
+# Network: compare api/reference.md with the live Config API and mail manifests.
+# Offline: make api-drift MANIFEST=path/to/manifest.json MAIL_MANIFEST=path/to/mail.json
 api-drift:
-	@./scripts/api-drift.sh $(if $(MANIFEST),--manifest $(MANIFEST))
+	@./scripts/api-drift.sh $(if $(MANIFEST),--manifest $(MANIFEST)) $(if $(MAIL_MANIFEST),--mail-manifest $(MAIL_MANIFEST))

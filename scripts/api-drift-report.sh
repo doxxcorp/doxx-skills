@@ -54,7 +54,7 @@ case "$rc" in
       printf '%s\n' '>'
       printf '%s\n' '> The daily check found API calls that the live doxx.net API describes but our API reference does not, or the other way round. The skills may give wrong or missing instructions for these calls until someone updates the reference and the skills.'
       printf '\n---\n\n'
-      printf 'The scheduled `make api-drift` run reports drift between the live manifest (`https://config.doxx.net/`) and `api/reference.md`. Latest run: %s\n\n' "$run_url"
+      printf 'The scheduled `make api-drift` run reports drift between the live manifests (`https://config.doxx.net/` and, for the `mail_*` verbs, `https://setup.dx.email/v1/`) and `api/reference.md`. Latest run: %s\n\n' "$run_url"
       printf '```\n'
       cat "$out"
       printf '```\n\n'

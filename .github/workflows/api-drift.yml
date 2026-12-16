@@ -1,7 +1,8 @@
 name: api-drift
 
-# Compares the endpoint list of the live Config API manifest
-# (https://config.doxx.net/, public, no token) with the `### <endpoint>`
+# Compares the endpoint lists of the live Config API manifest
+# (https://config.doxx.net/) and the mail system's manifest
+# (https://setup.dx.email/v1/, both public, no token) with the `### <endpoint>`
 # headings in api/reference.md. Scheduled and manual runs keep one tracking
 # issue in sync (scripts/api-drift-report.sh); pull requests that touch the
 # check itself or the reference run it without touching issues.

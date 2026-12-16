@@ -61,12 +61,14 @@ these disagree.
 
 ## API drift
 
-`api/reference.md` is a snapshot of the live Config API. `make api-drift` fetches the
-live manifest (`curl -s https://config.doxx.net/`, a GET with no token) and lists endpoints that are
-missing from the reference or documented but no longer in the manifest. It exits 1 on
-drift. Endpoints documented on purpose without a manifest entry (curl-only or
-handler-only) go in `api/drift-allowlist.txt` with a reason. To run it offline against a
-saved manifest: `make api-drift MANIFEST=path/to/manifest.json`.
+`api/reference.md` is a snapshot of two live APIs: the Config API and, since
+2026-12-15, the mail system's own API (the `mail_*` verbs). `make api-drift` fetches both
+manifests (`curl -s https://config.doxx.net/` and `curl -s https://setup.dx.email/v1/`, GETs
+with no token) and lists endpoints that are missing from the reference or documented but in
+neither manifest. It exits 1 on drift. Endpoints documented on purpose without a manifest
+entry (curl-only or handler-only) go in `api/drift-allowlist.txt` with a reason. To run it
+offline against saved manifests:
+`make api-drift MANIFEST=path/to/manifest.json MAIL_MANIFEST=path/to/mail-manifest.json`.
 
 It needs the network, so it is not part of `make validate`. Run it before a release and
 whenever the API changes.
