@@ -107,6 +107,7 @@ An error has `status: "error"` and a `message`. Read the `context` field too, wh
 | `dedicated_ip_limit` (key `error`) | 200 | `current_count`, `max_slots`, `existing_allocation` | Every dedicated IPv4 slot is in use. `existing_allocation` names the IP and server that hold it and carries a `tunnel_token`: name that tunnel, never print the token. |
 | `profile_in_use` | 409 | `in_use_by` (device name), `in_use_tunnel_token`, `in_use_server`, `profile_id`, `release_action` | The profile is live on another connected tunnel: it is bound there, or that tunnel holds one of the profile's reserved addresses. Show `message`. `in_use_tunnel_token` is a credential: never print it. To name the tunnel, match it against `list_tunnels` inside the shell and show only the `name`. Never act on `release_action`: it describes a call outside the public API. Tell the user to disconnect that tunnel (by name, on `in_use_by`) or pick another profile. Other profile and address calls (lock, unlock, release, lease) answer the same conflict with the key `error` and only `in_use_by`. |
 | `insufficient_role` (key `error`) | 403 | `required_role`, `your_role`; with `error_code` `mail_manager_restricted` also `allowed` | The token's role is too low for this call. Ask the user for a token with the named role. Do not look for a way around it. `mail_manager_restricted`: the token is a `mail-manager` token, which can only handle dxmail; any other work needs a `net-admin` (or `admin`) token. |
+| `mail_moved` | 410 | `verb`, `url` | A mail verb (`mail_*`) was sent to config.doxx.net. Send the same request, same fields and token, to `url` (https://setup.dx.email/v1/). |
 | (none: HTTP 423, profile lock) | 423 | `lock_type` (`settings` or `ip`), `profile_id`, `profile_name`; a settings lock also has `in_use`, `in_use_by` (device name) | The tunnel's saved profile is locked against this change. Show `message` and name the profile. Do not unlock it on your own: ask the user first (`unlock_profile` with that `lock_type`). With `in_use: true` the profile is live on `in_use_by`: that device must disconnect from it or switch profiles first. |
 
 Any other error: a plain `message`, often with `context` and a `fix`. A bad or expired token fails every call: run the token check from "Calling the API".
@@ -289,6 +290,8 @@ Ask, wait for a clear yes, and only then call:
 2. Say what will be lost and that it cannot be undone. Ask the user to **type the server's exact name** to confirm. A "yes" is not enough.
 3. Repeat the name back and call `vps_delete` with `confirm` set to that exact name. If what the user typed does not match the name, do not call it: ask again.
 
+**A Super VPS** (`gpus` above 0 on `vps_get`) can be deleted at any time in its paid term, but the term is **not refunded**: the money is kept, and this API never refunds. Before step 2, say so, with the term's `ends_at` from the server's `term`, so the user knows the time already paid for is lost. Its cards are released at once.
+
 ## Reinstall a server
 
 `vps_reinstall` erases everything on the server's disk and builds a fresh system from an image. The addresses, the name and its DNS records, the firewall rules and the mesh mode stay; a Super VPS keeps its cards and its paid term. Nothing is charged.
@@ -341,9 +344,9 @@ printf '%s\n%s' "$l" "$s" | jq -s '(.[0].servers // [] | map({key: .vps_id, valu
 
 ## Super VPS
 
-A Super VPS is a cloud server with 1, 2, 4 or 8 whole GPU cards, billed per server by the week or the month, prepaid, outside the monthly plan. It is offered only where `vps_catalog` has a `gpu` block (a feature flag, off by default and on for some accounts only). If there is no `gpu` block, say that Super VPS is not available on this account.
+A Super VPS is a cloud server with whole GPU cards passed through, from one card up to every card of its host (the counts on sale are `gpu.sizes` in `vps_catalog`, the largest is `gpu.max_per_server`), billed per server by the week or the month, prepaid, outside the monthly plan. It is offered only where `vps_catalog` has a `gpu` block (a feature flag, off by default and on for some accounts only). If there is no `gpu` block, say that Super VPS is not available on this account.
 
-- You may explain it from live data: `vps_catalog` `gpu` (sizes, bundles, terms, `price_week_cents`, locations, `account_max`), `vps_regions` with `gpus=N`, and `vps_quote` with `gpus=N` (read-only). Print the API's sentences (`caption`, `term_line`, `line`) as sent; never quote prices from memory.
+- You may explain it from live data: `vps_catalog` `gpu` (sizes, bundles, terms, `price_week_cents`, locations), `vps_regions` with `gpus=N`, and `vps_quote` with `gpus=N` (read-only). Print the API's sentences (`caption`, `term_line`, `line`) as sent; never quote prices from memory.
 - `vps_bookings` lists what the account holds: each Super VPS and each paid booking not built yet, with `price_week_cents`, `term` and `expires_at`. A paid booking not built within 7 days expires and **the money is kept**; this API never refunds.
 - A server's `term` on `vps_get` shows `ends_at`, `renews_cents`, `stop_at_end`, `pending_change`, `payment` and `notice`. With `payment` `failed` the server is suspended until `hold_until`, then deleted.
 - You do not book, build, pay for, resize or stop the term of a Super VPS: never call `vps_buy_capacity` or `vps_term`, and never pass `gpus` to `vps_create`. Send the user to the portal (`add_url` from `vps_bookings`, shown as `https://app.doxx.net` plus that path). Restart, reinstall and delete work on a Super VPS as on any server.

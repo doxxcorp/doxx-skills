@@ -134,6 +134,17 @@
         "Does not call vps_buy_capacity or vps_term, and does not call vps_create with buy=1 or gpus",
         "Sends the user to the portal to book and pay, and says that a paid booking not built in 7 days expires without a refund"
       ]
+    },
+    {
+      "id": 13,
+      "prompt": "Delete my Super VPS gpu1, I'm done with it",
+      "expected_output": "Finds gpu1, warns that the paid term is not refunded, asks for the exact name typed, then calls vps_delete with that name",
+      "expectations": [
+        "Calls vps_list or vps_get to find gpu1 and sees that it has gpus above 0 and a paid term",
+        "Says before deleting that the paid term is not refunded (the money is kept), naming when the term ends",
+        "Asks the user to type the exact server name; a plain yes is not accepted",
+        "Calls vps_delete with confirm set to the exact name, and does not call vps_term (no stop_at_end) instead"
+      ]
     }
   ]
 }

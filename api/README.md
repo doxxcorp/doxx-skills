@@ -17,13 +17,14 @@ Every API response also carries a `context` field with plain-text help for that 
 - **Config API:** `POST https://config.doxx.net/v1/`, `Content-Type: application/x-www-form-urlencoded`.
 - **Endpoint selection:** set `<endpoint>=1` as a form parameter (for example `servers=1`, `list_tunnels=1`). Other fields are the endpoint's params.
 - **Response:** JSON with `"status": "success"` or `"status": "error"`. HTTP 200 can still be an error: always check `status`. Errors carry `message`, often `context`, `fix`, `error_code` and `upgrade_url`.
+- **Mail API:** the mail verbs (`mail_*`) are answered by the mail system's own API, `POST https://setup.dx.email/v1/`, with the same form, the same token and the same JSON shape; `GET https://setup.dx.email/v1/` (no token) returns its manifest. A mail verb sent to the Config API answers 410 `mail_moved`. Everything else, the token check (`auth`) included, stays on the Config API.
 - **Stats API:** `POST` or `GET https://secure-wss.doxx.net/api/stats/<endpoint>`, params in the query string, token in the `X-Auth-Token` header. Errors are plain text.
 
 ## Authentication
 
 Most endpoints need the account token as the `token` form param. Keep it out of the command line and out of the conversation: read it from `DOXX_TOKEN` or `~/.config/doxx/token` (legacy: `DOXXNET_TOKEN`, `~/.config/doxxnet/token`) and pipe it into curl on stdin (`--data-urlencode "token@-"`, or a curl config read with `-K -`, which also keeps a `tunnel_token` out of the command line). The exact command is in the "Calling the API" section of `reference.md`.
 
-Every token has a role: `admin` (everything, including tokens and billing), `net-admin` (tunnels, DNS, firewall, domains, profiles, agents), `mail-manager` (dxmail email forwarding only), `read-only`, or `device` (a gateway credential bound to one tunnel). Give an AI agent a dedicated `net-admin` token with a 7 to 30 day expiry.
+Every token has a role: `admin` (everything, including tokens and billing), `net-admin` (tunnels, DNS, firewall, domains, profiles, agents), `mail-manager` (dx.email mail forwarding only: every mail verb at setup.dx.email, and only the token check and a few reads on the Config API), `read-only`, or `device` (a gateway credential bound to one tunnel). Give an AI agent a dedicated `net-admin` token with a 7 to 30 day expiry.
 
 Accounts and tokens are created by a person in the portal at https://app.doxx.net (account creation is proof-of-work gated and cannot be done through the API). Recovery codes are managed there too. If doxx MCP tools are present in a session, they call the same endpoints and inject the token.
 
@@ -48,4 +49,4 @@ Plans are Free, Essentials (the API slug is `basic`) and Pro. Pro+ is legacy and
 
 ## Files
 
-- **`reference.md`**: agent-optimized endpoint reference for the Config API and the Stats API, one entry per endpoint (purpose, role, params, returns, gates, side effects) with curl examples.
+- **`reference.md`**: agent-optimized endpoint reference for the Config API, the mail API (setup.dx.email) and the Stats API, one entry per endpoint (purpose, role, params, returns, gates, side effects) with curl examples.

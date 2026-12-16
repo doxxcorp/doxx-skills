@@ -2,14 +2,16 @@
 
 ## 1.3.0
 
-Mail (dxmail email forwarding) against the live Config API manifest of 2026-12-10 and the dn-config handlers. The mail API is still in development: expect changes.
+Mail (dx.email, dxmail in older text) against the mail system's own API, `https://setup.dx.email/v1/` (manifest 1.0.0, handlers in dn-dxemail), as of 2026-12-16, and the Config API of the same day.
+
+- The mail verbs moved from config.doxx.net to `https://setup.dx.email/v1/` on 2026-12-15 (same fields, same token; config.doxx.net now answers them 410 `mail_moved`). Every mail recipe in the reference and in `manage-mail` calls the new API; the token check stays at config.doxx.net. New `mail_sender_allow` and `mail_address_verify` (a link the skills never call). `make api-drift` compares the reference with both manifests (`MAIL_MANIFEST=` offline).
 
 - New `manage-mail` skill: the account's dxmail name (chosen by the user and confirmed, since it can never be changed or removed), inboxes with the emailed code, changing inboxes (72 hour wait), the filter recipe, own domains with relay delivery to Google Workspace, Microsoft 365 or another mail host (MX record last), pausing, blocked plus tags, subject tags, replies sent as the name, stats, and removals with `confirm`. The skill never calls the approve, not-me or link-cancel calls: those are the links in the mails.
 - `api/reference.md`: a Mail section with all 26 `mail_*` endpoints, the plan gate (403 `plan_required`, active paid plan), the new `plan_required` and `mail_manager_restricted` errors, and the places where the manifest text and the handlers disagree.
 - New token role `mail-manager` (dxmail only, walled from everything else; beside `net-admin`, not inside it) in the reference, `manage-tokens`, `doxxnet`, `network-wizard`, the token advice and the shared errors table.
 - `doxxnet` routes mail requests to `manage-mail`.
 - Re-synced with the live manifest and dn-config of 2026-12-12 after review: `dx.email` is the one service domain names are issued on (`dxmail.ai` and `dxmail.si` are former domains, still served); new `mail_address_claim`, `mail_alias_suspicious` and `mail_feedback` (handing a message over is the person's choice, asked first); the MTA-STS pre-flight before the MX moves and the Google Workspace header regexp on the relay path; mail to a name before an inbox is verified is a temporary 451, not a refusal; `mail_destination_verify` on a verified inbox is idempotent; `version_check` and `tos_status` are named in the `mail-manager` wall.
-- `api/reference.md` and `manage-vps`: new `vps_reinstall` (wipes the disk, new SSH host key, confirmed with the exact name), `vps_term` and `vps_bookings`, and the Super VPS (GPU) fields, bundles and terms. The skill never books, pays for or extends a Super VPS: that stays in the portal.
+- `api/reference.md` and `manage-vps` (re-synced 2026-12-16: a Super VPS takes any card count its host can seat, and there is no account card quota and no month cap): new `vps_reinstall` (wipes the disk, new SSH host key, confirmed with the exact name), `vps_term` and `vps_bookings`, and the Super VPS (GPU) fields, bundles and terms. The skill never books, pays for or extends a Super VPS: that stays in the portal. Before deleting a Super VPS it says that the paid term is not refunded.
 - `make validate` fails when `core.fileMode=false` on a filesystem that keeps the exec bit: `git status` and `make build-check` cannot see a lost exec bit then.
 
 ## 1.2.1
